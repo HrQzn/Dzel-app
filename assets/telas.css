@@ -6,12 +6,12 @@
 
 /* ---- Cores do mapa da Sede (janelas) ---- */
 :root, html[data-tema="escuro"] {
-    --pn-j0: #232228; --pn-j1: #35304A; --pn-j2: #4A3D78; --pn-j3: #6A4DBA; --pn-j4: #9F82F8;
-    --pn-acesa: #FFC857; --pn-brilho: rgba(255, 200, 87, 0.55);
+    --pn-j0: #1A1A1D; --pn-j1: #2B1D13; --pn-j2: #4E2A10; --pn-j3: #8A3B0C; --pn-j4: #EA580C;
+    --pn-acesa: #FACC15; --pn-brilho: rgba(250, 204, 21, 0.5);
     --pn-quente: rgba(255, 200, 87, 0.07);
 }
 html[data-tema="claro"] {
-    --pn-j0: #ECEBF1; --pn-j1: #DCD4F8; --pn-j2: #BEAEF3; --pn-j3: #9478EC; --pn-j4: #6A45DC;
+    --pn-j0: #EEEDEB; --pn-j1: #FED7AA; --pn-j2: #FDBA74; --pn-j3: #FB923C; --pn-j4: #EA580C;
     --pn-acesa: #F2AE21; --pn-brilho: rgba(229, 154, 11, 0.4);
     --pn-quente: rgba(229, 154, 11, 0.06);
 }
@@ -22,7 +22,7 @@ html[data-tema="claro"] {
         --t-fundo: #FFFFFF; --t-base: #FFFFFF; --t-cartao: #FFFFFF; --t-hover: #F5F3FB; --t-elevado: #FFFFFF; --t-linha: #E4E2EA;
         --t-borda-1: #D9D6E1; --t-borda-2: #CFCBD9; --t-borda-3: #B7B2C4;
         --t-texto: #111014; --t-texto-2: #2C2A35; --t-texto-3: #4A4757; --t-texto-4: #5E5A6E;
-        --t-roxo: #6D28D9; --t-roxo-texto: #6D28D9; --t-roxo-texto-2: #5B21B6;
+        --t-roxo: #9A3412; --t-roxo-texto: #9A3412; --t-roxo-texto-2: #5B21B6;
         --t-verde: #137A39; --t-vermelho: #B4232F; --t-ambar: #8A4A04;
         --t-serv-predial: #F97316; --t-serv-ar: #0EA5E9; --t-serv-limpeza: #14B8A6; --t-serv-telefonia: #EC4899; --t-serv-outros: #8B8599;
         --pn-j0: #F1F0F5; --pn-j1: #DCD4F8; --pn-j2: #BEAEF3; --pn-j3: #9478EC; --pn-j4: #6A45DC;
@@ -277,8 +277,8 @@ html.menu-recolhido .tab-btn .tab-contador {
 /* =====================================================================
    LOGIN: fachada à esquerda, formulário à direita
    ===================================================================== */
-:root, html[data-tema="escuro"] { --login-arte: #141318; --login-form: #1F1E24; --login-luz: rgba(124, 58, 237, 0.16); }
-html[data-tema="claro"] { --login-arte: #E9E7F1; --login-form: #FFFFFF; --login-luz: rgba(124, 58, 237, 0.1); }
+:root, html[data-tema="escuro"] { --login-arte: #09090B; --login-form: #0E0E10; --login-luz: rgba(194, 65, 12, 0.16); }
+html[data-tema="claro"] { --login-arte: #F0EEEC; --login-form: #FFFFFF; --login-luz: rgba(194, 65, 12, 0.1); }
 @media screen {
     #login-overlay { padding: 0; align-items: stretch; justify-content: stretch; background: var(--login-form); }
     #login-overlay::before, #login-overlay::after { display: none; }
@@ -344,7 +344,7 @@ html[data-tema="claro"] { --login-arte: #E9E7F1; --login-form: #FFFFFF; --login-
 .cel-pill.ambar { color: var(--t-ambar); background: rgba(255, 200, 87, 0.13); background: color-mix(in srgb, var(--t-ambar) 15%, transparent); }
 .cel-pill.verde { color: var(--t-verde); background: rgba(74, 222, 155, 0.12); background: color-mix(in srgb, var(--t-verde) 14%, transparent); }
 .cel-pill.vermelho { color: var(--t-vermelho); background: rgba(255, 122, 138, 0.13); background: color-mix(in srgb, var(--t-vermelho) 14%, transparent); }
-.cel-pill.roxo { color: var(--t-roxo-texto); background: rgba(167, 139, 250, 0.14); background: color-mix(in srgb, var(--t-roxo-texto) 15%, transparent); }
+.cel-pill.roxo { color: var(--t-roxo-texto); background: rgba(251, 146, 60, 0.14); background: color-mix(in srgb, var(--t-roxo-texto) 15%, transparent); }
 .cel-duas { display: flex; flex-direction: column; gap: 3px; min-width: 0; line-height: 1.35; }
 .cel-duas > span { color: var(--t-texto); }
 .cel-duas b { font-weight: 600; color: var(--t-texto); }

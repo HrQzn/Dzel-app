@@ -39,7 +39,7 @@
                 btn.title = rotulo;
             }
             const barra = document.querySelector('meta[name="theme-color"]');
-            if (barra) barra.setAttribute('content', tema === 'claro' ? '#F1F1F5' : '#1F1E24');
+            if (barra) barra.setAttribute('content', tema === 'claro' ? '#F5F5F4' : '#0E0E10');
         }
         window.alternarTema = function() {
             const novo = document.documentElement.getAttribute('data-tema') === 'claro' ? 'escuro' : 'claro';
