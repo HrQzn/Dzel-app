@@ -171,22 +171,8 @@
 
     <!-- Login -->
     <div id="login-overlay">
-        <div class="login-arte" aria-hidden="true">
-            <div class="login-marca"><span class="marca-janelas"><i></i><i></i><i></i><i></i><i class="acesa"></i><i></i></span><span><b>Zeladoria</b><small>DZEL, COGESPA</small></span></div>
-            <div class="login-fachada">
-                <div class="login-andar"><span><i class="j2"></i><i class="j3"></i><i class="j1"></i><i class="acesa"></i><i class="j2"></i><i class="j4"></i><i class="j2"></i><i class="j3"></i><i class="j3"></i><i class="j3"></i><i></i><i></i></span><span><i class="j4"></i><i class="j3"></i><i></i><i class="j3"></i><i></i><i class="j1"></i><i class="acesa"></i><i class="j1"></i><i></i><i></i><i class="j2"></i><i class="j2"></i></span></div>
-                <div class="login-andar"><span><i class="j1"></i><i class="j2"></i><i class="j4"></i><i></i><i></i><i></i><i class="j2"></i><i class="j1"></i><i class="j1"></i><i></i><i class="j3"></i><i class="j3"></i></span><span><i class="j1"></i><i class="j3"></i><i class="acesa"></i><i></i><i class="j1"></i><i class="j4"></i><i></i><i></i><i></i><i class="j2"></i><i class="acesa"></i><i class="j3"></i></span></div>
-                <div class="login-andar"><span><i></i><i class="j1"></i><i class="j1"></i><i class="j1"></i><i></i><i class="j1"></i><i class="acesa"></i><i></i><i class="j4"></i><i class="acesa"></i><i></i><i class="j2"></i></span><span><i class="j2"></i><i class="j2"></i><i class="j1"></i><i class="j2"></i><i class="j4"></i><i class="acesa"></i><i></i><i></i><i class="j1"></i><i class="j3"></i><i class="j1"></i><i class="j1"></i></span></div>
-                <div class="login-andar"><span><i></i><i class="acesa"></i><i></i><i class="j2"></i><i></i><i class="j1"></i><i></i><i class="j1"></i><i></i><i class="j4"></i><i class="j2"></i><i class="j1"></i></span><span><i></i><i class="j3"></i><i class="j2"></i><i></i><i></i><i class="j4"></i><i class="j1"></i><i class="j1"></i><i></i><i class="j3"></i><i></i><i class="j2"></i></span></div>
-                <div class="login-chao"></div>
-            </div>
-            <div class="login-frase">
-                <p class="login-frase-tit">Cada janela acesa é uma demanda em aberto.</p>
-                <p>Demandas, eventos e controle de acesso da Sede e das unidades, em um só lugar.</p>
-            </div>
-        </div>
         <div class="login-box">
-            <div class="login-marca login-marca-cel"><span class="marca-janelas"><i></i><i></i><i></i><i></i><i class="acesa"></i><i></i></span><span><b>Zeladoria</b><small>DZEL, COGESPA</small></span></div>
+            <div class="login-marca"><span class="marca-icone" aria-hidden="true"><i class="fas fa-building"></i></span><span><b>Divisão de Zeladoria</b><small>COGESPA, SEDUC-SP</small></span></div>
             <h2>Entrar na conta</h2>
             <p>Use o seu e-mail institucional.</p>
             <label class="login-rot" for="login-email">E-mail</label>
@@ -205,6 +191,7 @@
             <p id="login-error" class="login-error" role="alert"><i class="fas fa-exclamation-circle"></i> E-mail ou senha incorretos.</p>
             <p class="login-rodape">Acesso restrito a servidores e equipes autorizadas pela Divisão de Zeladoria.</p>
         </div>
+        <p class="login-instituicao">Secretaria da Educação do Estado de São Paulo</p>
     </div>
 
     <!-- Mobile overlay (fecha sidebar) -->
@@ -614,6 +601,7 @@
                         </div>
                         <button class="btn-excel" onclick="exportarExcel('ocorrencias')"><i class="fas fa-file-excel"></i> Exportar</button>
                     </div>
+                    <div id="oco-filtro-contrato" class="filtro-ativo" role="status" hidden></div>
                     <div class="table-container">
                         <table id="tabela-ocorrencias">
                             <thead><tr><th>Data/Hora</th><th>Gravidade</th><th>Categoria / Local</th><th>Descrição</th><th>Status</th><th>Tempo</th><th>Ações</th></tr></thead>

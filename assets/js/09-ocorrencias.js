@@ -83,12 +83,21 @@
             const dia   = document.getElementById('filtro-dia-oco').value;
             const termo = document.getElementById('filtro-busca-oco').value.toUpperCase();
             const stat  = document.getElementById('filtro-status-oco').value;
+            // Filtro vindo do cartão do contrato (Contratos > Ocorrências), com aviso para limpar
+            const ctId  = window.filtroContratoOco || null;
+            const doContrato = ctId ? (o => window.ocorrenciaDoContrato ? window.ocorrenciaDoContrato(o, ctId) : o.contrato_id == ctId) : null;
+            const aviso = document.getElementById('oco-filtro-contrato');
+            if (aviso) {
+                aviso.hidden = !ctId;
+                aviso.innerHTML = ctId ? `<span><i class="fas fa-file-signature" aria-hidden="true"></i> Mostrando as ocorrências do contrato ${esc(window.nomeContrato ? window.nomeContrato(ctId) : '')}</span><button type="button" onclick="window.filtroContratoOco = null; window.renderizarApenasOcorrencias()">Mostrar todas</button>` : '';
+            }
             const lista = ocorrencias.filter(o => {
                 const bM = !mes  || (o.data_hora || '').startsWith(mes);
                 const bD = !dia  || diaLocalISO(o.data_hora) === dia;
                 const bS = !stat || o.status === stat;
-                const bT = !termo || ((o.unidade||'')+(o.local||'')+(o.categoria||'')+(o.descricao||'')+(o.responsavel||'')+(o.numero||'')).toUpperCase().includes(termo);
-                return bM && bD && bS && bT;
+                const bT = !termo || [o.unidade, o.local, o.categoria, o.descricao, o.responsavel, o.numero, o.contratada].map(v => v || '').join(' ').toUpperCase().includes(termo);
+                const bC = !doContrato || doContrato(o);
+                return bM && bD && bS && bT && bC;
             });
             document.getElementById('dash-oco-total').innerText     = lista.length;
             document.getElementById('dash-oco-abertas').innerText   = lista.filter(o => o.status === 'Aberta').length;
@@ -102,7 +111,7 @@
             renderPaginated({
                 tableId: 'tabela-ocorrencias', items: lista, colspan: 7,
                 emptyMsg: 'Nenhuma ocorrência encontrada.',
-                filterKey: mes + '|' + dia + '|' + termo + '|' + stat,
+                filterKey: mes + '|' + dia + '|' + termo + '|' + stat + '|' + (ctId || ''),
                 rerender: window.renderizarApenasOcorrencias,
                 rowFn: (o) => {
                 const dataFmt = formatarDataHoraCompleta(o.data_hora);

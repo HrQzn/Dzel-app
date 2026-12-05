@@ -25,12 +25,27 @@
                 if (d <= (c.aviso_dias || 90)) return [d === 0 ? 'Vence hoje' : d === 1 ? 'Vence amanhã' : `Vence em ${d} dias`, 'ambar'];
                 return ['Vigente', 'verde'];
             }
-            const palavraChave = c => (norm(c.contratada).split(/\s+/).find(w => w.length >= 4 && !['LTDA', 'EIRELI', 'SERVICOS', 'COMERCIO', 'BRASIL'].includes(w)) || '');
-            function demandasDo(c) { const s = norm(c.servico); return s ? (typeof demandas !== 'undefined' ? demandas : []).filter(d => norm(d.contratada) === s) : []; }
-            function ocorrenciasDo(c) {
-                const chave = palavraChave(c);
-                return (typeof ocorrencias !== 'undefined' ? ocorrencias : []).filter(o => o.contrato_id == c.id || (!o.contrato_id && chave && norm(o.contratada).includes(chave)));
+            // Nome sem espaços, acentos e pontuação: "QUALI AR" e "QUALIAR" ficam iguais, "IGM²" vira "IGM2".
+            const compacto = s => String(s || '').toUpperCase().normalize('NFKD').replace(/[^A-Z0-9]/g, '');
+            const palavraChave = c => compacto(norm(c.contratada).split(/\s+/).find(w => compacto(w).length >= 4 && !['LTDA', 'EIRELI', 'SERVICOS', 'COMERCIO', 'BRASIL'].includes(w)) || '');
+            // Serviço do contrato -> categoria das demandas e aba técnica onde elas aparecem
+            const CATEGORIA = { 'AR CONDICIONADO': 'AR', 'MANUTENCAO PREDIAL': 'PREDIAL', 'LIMPEZA': 'LIMPEZA', 'TELEFONIA': 'RAMAL' };
+            const ABA = { AR: 'ar', PREDIAL: 'predial', LIMPEZA: 'limpeza' };
+            function demandasDo(c) {
+                const todas = typeof demandas !== 'undefined' ? demandas : [];
+                const cat = CATEGORIA[norm(c.servico)];
+                if (cat) return todas.filter(d => getCategoriaCached(d) === cat);
+                const s = norm(c.servico); return s ? todas.filter(d => norm(d.contratada) === s) : [];
             }
+            // Vínculo pelo campo "Contrato"; sem ele, pelo nome da contratada.
+            function ocorrenciaCombina(o, c) {
+                if (o.contrato_id != null && o.contrato_id !== '') return o.contrato_id == c.id;
+                const nome = compacto(o.contratada); if (nome.length < 4) return false;
+                const chave = palavraChave(c);
+                return (chave.length >= 4 && nome.includes(chave)) || compacto(c.contratada).startsWith(nome);
+            }
+            const ocorrenciasDo = c => (typeof ocorrencias !== 'undefined' ? ocorrencias : []).filter(o => ocorrenciaCombina(o, c));
+            window.ocorrenciaDoContrato = (o, id) => { const c = lista().find(x => x.id == id); return !!c && ocorrenciaCombina(o, c); };
             const avaliacoesDo = c => (typeof avaliacoes !== 'undefined' ? avaliacoes : []).filter(a => a.contrato_id == c.id).sort((a, b) => b.mes.localeCompare(a.mes));
             const dinheiro = v => v == null || v === '' ? '' : Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
             window.nomeContrato = id => { const c = lista().find(x => x.id == id); return c ? `nº ${c.numero}, ${c.contratada}` : ''; };
@@ -58,8 +73,8 @@
                         <p class="ct-numero">Contrato nº ${esc(c.numero)}${c.unidades ? ', ' + esc(c.unidades === 'Todas' ? 'todas as unidades' : c.unidades) : ''}</p>
                         ${c.objeto ? `<p class="ct-objeto">${esc(c.objeto)}</p>` : ''}
                         <div class="ct-numeros">
-                            <button type="button" data-ct-demandas="${c.id}" ${c.servico ? '' : 'disabled'}><span>Demandas em ${ano}</span><b>${doAno}</b></button>
-                            <button type="button" data-ct-demandas="${c.id}" ${c.servico ? '' : 'disabled'}><span>Em aberto</span><b class="${abertas ? 'pn-ab' : ''}">${abertas}</b></button>
+                            <button type="button" data-ct-demandas="${c.id}" data-visao="todas" ${c.servico ? '' : 'disabled'}><span>Demandas em ${ano}</span><b>${doAno}</b></button>
+                            <button type="button" data-ct-demandas="${c.id}" data-visao="abertas" ${c.servico ? '' : 'disabled'}><span>Em aberto</span><b class="${abertas ? 'pn-ab' : ''}">${abertas}</b></button>
                             <button type="button" data-ct-ocorrencias="${c.id}"><span>Ocorrências</span><b class="${ocAbertas ? 'pn-ab' : ''}">${oc.length}</b></button>
                         </div>
                         <dl class="pj-dados ct-dados">
@@ -84,18 +99,16 @@
                 const av = e.target.closest('[data-ct-avaliar]'); if (av) { abrirAvaliacao(Number(av.dataset.ctAvaliar)); return; }
                 const dm = e.target.closest('[data-ct-demandas]');
                 if (dm) {
-                    const c = lista().find(x => x.id == dm.dataset.ctDemandas); if (!c || !pode('demandas', 'ver')) return;
-                    switchTab('demandas');
-                    const todas = document.querySelector('.lista-visoes[data-lista="demandas"] [data-visao="abertas"]'); if (todas) todas.click();
-                    const i = $('filtro-texto-demanda'); if (i) { i.value = SERVICO[c.servico] ? c.servico : ''; i.dispatchEvent(new Event('input', { bubbles: true })); window.renderizarApenasDemandas?.(); }
+                    const c = lista().find(x => x.id == dm.dataset.ctDemandas); if (c) abrirDemandasDoContrato(c, dm.dataset.visao || 'abertas');
                     return;
                 }
                 const oc = e.target.closest('[data-ct-ocorrencias]');
                 if (oc) {
                     const c = lista().find(x => x.id == oc.dataset.ctOcorrencias); if (!c || !pode('ocorrencias', 'ver')) return;
                     switchTab('ocorrencias');
-                    const b = $('filtro-busca-oco') || document.querySelector('#ocorrencias input[type="text"]');
-                    if (b) { b.value = palavraChave(c); b.dispatchEvent(new Event('keyup', { bubbles: true })); window.renderizarApenasOcorrencias?.(); }
+                    limparCampos(['filtro-mes-oco', 'filtro-dia-oco', 'filtro-busca-oco', 'filtro-status-oco']);
+                    window.filtroContratoOco = c.id;
+                    window.renderizarApenasOcorrencias?.();
                 }
             });
 
@@ -208,6 +221,36 @@
                 sel.value = atual ? String(atual) : '';
             };
 
+            function limparCampos(ids) { ids.forEach(id => { const el = $(id); if (el) el.value = ''; }); }
+            function escolherVisao(chave, visao) {
+                const b = document.querySelector(`.lista-visoes[data-lista="${chave}"] [data-visao="${visao}"]`);
+                if (b && !b.classList.contains('ativa')) b.click();
+            }
+            // Demandas do contrato: na aba técnica do serviço (Ar Condicionado, Predial, Limpeza) quando ela existe
+            // e o usuário pode vê-la; nos outros casos, em Demandas (Geral) filtrada pelo serviço.
+            function abrirDemandasDoContrato(c, visao) {
+                const cat = CATEGORIA[norm(c.servico)], aba = cat && ABA[cat];
+                if (aba && pode(aba, 'ver')) {
+                    switchTab(aba);
+                    limparCampos(['busca', 'prioridade', 'status', 'mes', 'dia'].map(k => `filtro-${k}-${aba}`));
+                    window.renderizarAbasEspecificas?.();
+                    escolherVisao(aba, visao);
+                    return;
+                }
+                if (!pode('demandas', 'ver')) return;
+                switchTab('demandas');
+                limparCampos(['filtro-texto-demanda', 'filtro-servico-demanda', 'filtro-prioridade-demanda', 'filtro-unidade-demanda', 'filtro-status-demanda', 'filtro-mes-demanda', 'filtro-dia-demanda']);
+                const serv = $('filtro-servico-demanda');
+                if (cat && serv && [...serv.options].some(o => o.value === cat)) serv.value = cat;
+                else { const i = $('filtro-texto-demanda'); if (i) i.value = SERVICO[c.servico] ? c.servico : ''; }
+                window.renderizarApenasDemandas?.();
+                escolherVisao('demandas', visao);
+            }
+
             const trocarAba = window.switchTab;
-            window.switchTab = function (aba) { trocarAba(aba); if (aba === 'contratos') renderizarContratos(); };
+            window.switchTab = function (aba) {
+                if (aba === 'ocorrencias') window.filtroContratoOco = null;
+                trocarAba(aba);
+                if (aba === 'contratos') renderizarContratos();
+            };
         })();
