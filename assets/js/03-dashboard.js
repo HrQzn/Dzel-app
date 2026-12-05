@@ -100,12 +100,11 @@
             const assinatura = opcoes.join(',');
             if (sel.dataset.opcoes !== assinatura) {
                 const anterior = sel.dataset.opcoes ? sel.value : null;
-                sel.innerHTML = opcoes.map(k => `<option value="${k}">${_pnNomeMes(k)}</option>`).join('') + '<option value="">Todo o período</option>';
+                sel.innerHTML = '<option value="">Todo o período</option>' + opcoes.map(k => `<option value="${k}">${_pnNomeMes(k)}</option>`).join('');
                 sel.dataset.opcoes = assinatura;
-                // Padrão: último mês fechado (ou o atual, se ainda não houver anterior)
-                const padrao = opcoes[1] || opcoes[0];
+                // Padrão: todo o período. Um mês só entra quando o usuário escolhe.
                 const manter = sel.dataset.escolhido === '1' && anterior !== null && (anterior === '' || opcoes.includes(anterior));
-                sel.value = manter ? anterior : padrao;
+                sel.value = manter ? anterior : '';
             }
             return sel.value;
         }
