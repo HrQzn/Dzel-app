@@ -270,6 +270,9 @@
                 el.querySelector('.detalhe-voltar').focus();
             };
             document.addEventListener('click', (e) => {
+                const ficha = e.target.closest('.cel-ficha'), avancar = e.target.closest('.cel-avancar');
+                if (ficha) { abrirDetalheDemanda(Number(ficha.dataset.id), ficha.dataset.origem || undefined, ficha); return; }
+                if (avancar) { avancar.disabled = true; Promise.resolve(avancarStatus(Number(avancar.dataset.id), avancar.dataset.origem || undefined)).finally(() => { avancar.disabled = false; }); return; }
                 if (!celular.matches) return;
                 const tr = e.target.closest('.tabela-refinada tbody tr');
                 if (!tr || e.target.closest('button, a, input, select, label, textarea')) return;

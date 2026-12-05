@@ -700,3 +700,55 @@ html.detalhe-aberto, html.detalhe-aberto body { overflow: hidden; }
 .modal-box .btn-sec:hover { background: var(--t-hover); }
 .av-grade .btn-container, .vinc-box .btn-container { display: flex; gap: 10px; }
 .av-grade .btn-container > * { flex: 1; }
+
+/* =====================================================================
+   AJUSTES DE DEZEMBRO
+   Painel: eventos e crachás no lugar do mapa de janelas.
+   Celular: lista de demandas em cartões com ação (opção B).
+   ===================================================================== */
+.pn-eventos { grid-column: span 7; }
+.pn-crachas { grid-column: span 5; }
+.pn-grade:has(#pn-crachas:empty) .pn-eventos, .pn-grade:has(#pn-eventos:empty) .pn-crachas { grid-column: 1 / -1; }
+.pn-mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 16px; }
+.pn-mini > div { display: flex; flex-direction: column; gap: 2px; padding: 2px 16px; border-left: 1px solid var(--t-borda-1); }
+.pn-mini > div:first-child { border-left: 0; padding-left: 0; }
+.pn-mini b { font: 800 1.7rem/1.15 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.02em; color: var(--t-texto); font-variant-numeric: tabular-nums; }
+.pn-mini b.pn-ab { color: var(--t-ambar); }
+.pn-sub { margin: 20px 0 4px; font: 700 0.86rem 'Plus Jakarta Sans', sans-serif; color: var(--t-texto-2); }
+.pn-ev { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--t-linha); }
+.pn-ev-dia { font-size: 0.82rem; font-weight: 700; color: var(--t-roxo-texto); font-variant-numeric: tabular-nums; }
+.pn-ev-nome b { display: block; font-weight: 600; color: var(--t-texto); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pn-ev-nome small { font-size: 0.8rem; color: var(--t-texto-4); }
+#app-content .tabela-refinada td.col-cel-acoes { display: none; }
+@media (max-width: 1180px) { .pn-eventos, .pn-crachas { grid-column: 1 / -1; } }
+
+@media (max-width: 900px) {
+    .pn-eventos { order: 3; } .pn-crachas { order: 4; }
+    .pn-mini b { font-size: 1.4rem; }
+    .pn-mini > div { padding: 2px 10px; }
+    /* Cabeçalho da lista mais curto: importar, exportar e densidade ficam no computador */
+    #demandas .page-header-acoes, #predial .page-header-acoes, #ar .page-header-acoes, #limpeza .page-header-acoes { display: none; }
+    .lista-densidade, #app-content .lista-ferramentas .btn-excel { display: none !important; }
+    /* Cartão com ação */
+    #app-content .tabela-refinada tbody tr {
+        display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 10px;
+        grid-template-areas: "pri serv mais" "dem dem dem" "sla sla st" "acoes acoes acoes";
+        margin: 0 0 12px; padding: 14px; border: 1px solid var(--t-borda-1); border-radius: 14px; background: var(--t-cartao);
+    }
+    #app-content .tabela-refinada td.col-pri { grid-area: pri; }
+    #app-content .tabela-refinada td.col-serv { grid-area: serv; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    #app-content .tabela-refinada td.col-sla { grid-area: sla; font-weight: 700; }
+    #app-content .tabela-refinada td.col-mais { grid-area: mais; }
+    #app-content .tabela-refinada td.col-dem { grid-area: dem; max-width: none; }
+    #app-content .tabela-refinada td.col-st { grid-area: st; justify-self: end; font-size: 0.8rem; color: var(--t-texto-3); }
+    #app-content .tabela-refinada td.col-num, #app-content .tabela-refinada td.col-ini, #app-content .tabela-refinada td.col-fim { display: none; }
+    #app-content .tabela-refinada td.col-cel-acoes { grid-area: acoes; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+    #app-content .tabela-refinada .dem { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+    #app-content .tabela-refinada .dem-titulo { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 1rem; font-weight: 700; line-height: 1.3; color: var(--t-texto); }
+    #app-content .tabela-refinada .dem-sub { white-space: normal; }
+    .cel-btn { height: 44px; border-radius: 10px; font: 700 0.86rem 'Plus Jakarta Sans', sans-serif; cursor: pointer; }
+    .cel-ficha { border: 1px solid var(--t-borda-3); background: transparent; color: var(--t-texto); }
+    .cel-avancar { border: 0; background: var(--t-roxo); color: #fff; }
+    .cel-btn:only-child { grid-column: 1 / -1; }
+    .cel-btn:disabled { opacity: 0.6; }
+}

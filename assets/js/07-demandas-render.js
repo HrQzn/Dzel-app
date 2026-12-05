@@ -48,6 +48,13 @@
             const dias = Math.floor(h / 24);
             return dias + (dias === 1 ? ' dia útil' : ' dias úteis');
         }
+        // Botões do cartão no celular: abrir a ficha e o próximo passo do atendimento
+        function _celulaAcoesCelular(d, origem) {
+            const modulo = origem || 'demandas';
+            const passo = d.status === 'Concluído' || !pode(modulo, 'editar') ? '' : (d.status === 'Em Andamento' ? 'Concluir' : 'Iniciar atendimento');
+            return `<button type="button" class="cel-btn cel-ficha" data-id="${d.id}" data-origem="${origem || ''}">Abrir ficha</button>`
+                + (passo ? `<button type="button" class="cel-btn cel-avancar" data-id="${d.id}" data-origem="${origem || ''}">${passo}</button>` : '');
+        }
         function _celulaSLA(d) {
             const meta = metaSLA(d);
             if (d.status === 'Concluído') {
@@ -59,7 +66,7 @@
             }
             const idade = idadeAberta(d);
             if (idade == null) return '<span class="sla sla-neutro">Sem data</span>';
-            if (idade > meta) return `<span class="sla sla-atraso"><i class="far fa-clock" aria-hidden="true"></i> ${_uteis(idade - meta)}</span>`;
+            if (idade > meta) return `<span class="sla sla-atraso"><i class="far fa-clock" aria-hidden="true"></i> atrasada há ${_uteis(idade - meta)}</span>`;
             return `<span class="sla sla-prazo">Vence em ${_uteis(meta - idade)}</span>`;
         }
         function _celulaPrioridade(p) {
@@ -117,6 +124,7 @@
                 + _celulaData(d, origem, 'fim')
                 + `<td class="col-st">${_celulaStatus(d.status)}</td>`
                 + `<td class="col-mais"><button type="button" class="btn-mais" data-id="${d.id}" data-origem="${origem || ''}" aria-haspopup="menu" aria-expanded="false" aria-label="Mais ações para a demanda ${d.id}" title="Mais ações"><i class="fas fa-ellipsis" aria-hidden="true"></i></button></td>`
+                + `<td class="col-cel-acoes">${_celulaAcoesCelular(d, origem)}</td>`
                 + `</tr>`;
         }
 
