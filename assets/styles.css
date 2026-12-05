@@ -333,7 +333,7 @@
         .metric-info p { font-size: 2.1rem; font-weight: 800; color: var(--text-primary); line-height: 1; font-family: 'JetBrains Mono', monospace; letter-spacing: -1px; }
         .metric-icon { font-size: 2rem; opacity: 0.12; }
         .card-total::before { background: var(--primary); }
-        .card-pendente::before { background: var(--warning); }
+        .card-pendente::before { background: var(--danger); }
         .card-andamento::before { background: var(--accent); }
         .card-concluido::before { background: var(--success); }
         .card-recepcao::before { background: var(--recepcao); }
@@ -383,7 +383,7 @@
         tr:last-child td { border-bottom: none; }
         tr:hover td { background: #f8fafc; }
         .badge { padding: 4px 10px; border-radius: 20px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.4px; display: inline-block; min-width: 80px; text-align: center; }
-        .bg-pendente    { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+        .bg-pendente    { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
         .bg-andamento   { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
         .bg-concluido   { background: #d1fae5; color: #065f46; border: 1px solid #6ee7b7; }
         .bg-estacionado { background: #ffedd5; color: #9a3412; border: 1px solid #fdba74; }
@@ -412,10 +412,10 @@
         .btn-ocorrencia { background: #fee2e2; color: #991b1b; }
         .card-oco-total::before   { background: #334155; }
         .card-oco-aberta::before  { background: var(--ocorrencia); }
-        .card-oco-tratativa::before { background: var(--warning); }
+        .card-oco-tratativa::before { background: var(--accent); }
         .card-oco-encerrada::before { background: var(--success); }
         .bg-aberta    { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
-        .bg-tratativa { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+        .bg-tratativa { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
         .bg-encerrada { background: #d1fae5; color: #065f46; border: 1px solid #6ee7b7; }
         .bg-critica   { background: #fee2e2; color: #7f1d1d; border: 1px solid #ef4444; font-weight:800; }
         .time-badge { background: #f8fafc; color: var(--text-muted); padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; border: 1px solid var(--border); display: inline-flex; align-items: center; gap: 5px; font-family: 'JetBrains Mono', monospace; }

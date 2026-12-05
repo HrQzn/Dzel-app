@@ -236,7 +236,7 @@
                         ${podeEditar ? `<button type="button" class="detalhe-editar" aria-label="Editar demanda" title="Editar"><i class="fas fa-pen" aria-hidden="true"></i></button>` : ''}
                     </div>
                     <div class="detalhe-corpo">
-                        <div class="detalhe-etiquetas">${celPill('Prioridade ' + pri.toLowerCase(), pri === 'Alta' ? 'vermelho' : pri === 'Média' ? 'ambar' : 'neutro')}${celPill(st === 'Em Andamento' ? 'Em andamento' : st, st === 'Concluído' ? 'verde' : st === 'Em Andamento' ? 'ambar' : 'neutro')}</div>
+                        <div class="detalhe-etiquetas">${celPill('Prioridade ' + pri.toLowerCase(), pri === 'Alta' ? 'vermelho' : pri === 'Média' ? 'ambar' : 'neutro')}${celPill(st === 'Em Andamento' ? 'Em andamento' : st, st === 'Concluído' ? 'verde' : st === 'Em Andamento' ? 'azul' : 'vermelho')}</div>
                         <p class="detalhe-tit">${esc(d.titulo || 'Sem descrição')}</p>
                         ${d.setor ? `<div class="detalhe-locais">${celChip(d.setor)}</div>` : ''}
                         <dl class="detalhe-info">${linhas.map(([r, v]) => `<div><dt>${r}</dt><dd>${v}</dd></div>`).join('')}</dl>

@@ -26,7 +26,7 @@
             const defaultIcon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23eee'/%3E%3Cpath fill='%23ccc' d='M50 50c-13.8 0-25-11.2-25-25s11.2-25 25-25 25 11.2 25 25-11.2 25-25 25zm0 10c16.7 0 50 8.3 50 25v15H0v-15c0-16.7 33.3-25 50-25z'/%3E%3C/svg%3E";
             if (v.foto) { preview.src = v.foto; document.getElementById('vis-foto-base64').value = v.foto; } else { preview.src = defaultIcon; document.getElementById('vis-foto-base64').value = ""; }
             document.getElementById('titulo-form-visitante').innerHTML = '<i class="fas fa-edit"></i> Editando Visitante';
-            const btn = document.getElementById('btn-submit-vis'); btn.innerText = "Salvar"; btn.style.background = "linear-gradient(135deg, var(--edit), #d97706)";
+            const btn = document.getElementById('btn-submit-vis'); btn.innerText = "Salvar"; btn.style.background = "linear-gradient(135deg, var(--edit), #C2410C)";
             document.getElementById('btn-cancel-vis').style.display = "block";
             const selStat = document.getElementById('vis-status-edit'); selStat.style.display="block"; selStat.value = v.status;
             preencherExtras('visitantes', v);
@@ -138,7 +138,7 @@
             if(f.hora_inicial) document.getElementById('veiculo-hora-saida').value = DateUtils.isoParaInputBRT(f.hora_inicial);
             if (f.tipo === 'servidor') document.getElementById('radio-servidor').checked = true; else document.getElementById('radio-visitante').checked = true;
             document.getElementById('titulo-form-veiculo').innerHTML = '<i class="fas fa-edit"></i> Editando';
-            const btn = document.getElementById('btn-submit-veiculo'); btn.innerText = "Salvar"; btn.style.background = "linear-gradient(135deg, var(--edit), #d97706)";
+            const btn = document.getElementById('btn-submit-veiculo'); btn.innerText = "Salvar"; btn.style.background = "linear-gradient(135deg, var(--edit), #C2410C)";
             document.getElementById('btn-cancel-veiculo').style.display = "block";
             document.getElementById('container-status-veiculo').style.display = "block";
             document.getElementById('veiculo-status-edit').value = f.status;
@@ -255,7 +255,7 @@
             const radios = document.getElementsByName('tipoEvento');
             for(let i=0; i<radios.length; i++) { if(radios[i].value === ev.tipo) radios[i].checked = true; }
             document.getElementById('titulo-form-evento').innerHTML = '<i class="fas fa-edit"></i> Editando Evento';
-            const btn = document.getElementById('btn-submit-evento'); btn.innerText = "Salvar Evento"; btn.style.background = "linear-gradient(135deg, var(--edit), #d97706)";
+            const btn = document.getElementById('btn-submit-evento'); btn.innerText = "Salvar Evento"; btn.style.background = "linear-gradient(135deg, var(--edit), #C2410C)";
             document.getElementById('btn-cancel-evento').style.display = "block";
             preencherExtras('eventos', ev);
             abrirPainel('eventos');
@@ -345,7 +345,7 @@
             document.getElementById('cracha-data').value = c.data_solicitacao;
             document.getElementById('cracha-status').value = c.status;
             document.getElementById('titulo-form-cracha').innerHTML = '<i class="fas fa-edit"></i> Editando Crachá';
-            const btn = document.getElementById('btn-submit-cracha'); btn.innerText = "Salvar Alterações"; btn.style.background = "linear-gradient(135deg, var(--edit), #d97706)";
+            const btn = document.getElementById('btn-submit-cracha'); btn.innerText = "Salvar Alterações"; btn.style.background = "linear-gradient(135deg, var(--edit), #C2410C)";
             document.getElementById('btn-cancel-cracha').style.display = "block";
             abrirPainel('crachas');
         }
@@ -385,7 +385,7 @@
                     let buttons = '';
                     if (pode('crachas', 'editar')) buttons += `<button onclick="editarCracha(${c.id})" class="action-btn btn-edit" title="Editar" aria-label="Editar registro"><i class="fas fa-pen" aria-hidden="true"></i></button>`;
                     if (pode('crachas', 'excluir')) buttons += `<button onclick="deletarCracha(${c.id})" class="action-btn btn-delete" title="Excluir" aria-label="Excluir registro"><i class="fas fa-trash" aria-hidden="true"></i></button>`;
-                    const tomCracha = { 'Solicitado': 'roxo', 'Confeccionado': 'ambar', 'Entregue': 'verde' }[c.status] || 'neutro';
+                    const tomCracha = { 'Solicitado': 'roxo', 'Confeccionado': 'azul', 'Entregue': 'verde' }[c.status] || 'neutro';
                     const sala = c.sala ? (/sala/i.test(c.sala) ? c.sala : 'Sala ' + c.sala) : '';
                     return `<tr><td class="cel-data">${celDiaMes(c.data_solicitacao)}</td><td>${celDuas('<b>' + esc(c.nome) + '</b>', c.doc_identidade ? '<span class="cel-mono">' + esc(celMascara(c.doc_identidade)) + '</span>' : '')}</td><td>${celDuas(esc(c.setor) || '-', esc(c.cargo))}</td><td>${celDuas(sala ? celChip(sala) : '-', c.ramal ? 'ramal ' + esc(c.ramal) : '')}</td><td>${celDuas(celPill(c.status || 'Solicitado', tomCracha), c.data_entrega ? 'entregue em ' + celDiaMes(c.data_entrega) : esc(c.tipo || ''))}</td><td>${celAcoes(buttons)}</td></tr>`;
                 }

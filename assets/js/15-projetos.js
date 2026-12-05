@@ -85,7 +85,7 @@
                 const ord = [...projetos].sort((a, b) => FASES.findIndex(f => f[0] === a.fase) - FASES.findIndex(f => f[0] === b.fase) || String(a.prazo || '9').localeCompare(String(b.prazo || '9')));
                 return `<div class="card lista-card"><div class="table-container"><table class="pj-tabela"><thead><tr><th>Projeto</th><th>Fase</th><th>Andamento</th><th>Prazo</th><th>Responsável</th></tr></thead><tbody>${ord.map(p =>
                     `<tr data-projeto="${p.id}" tabindex="0"><td>${celDuas('<b>' + esc(p.nome) + '</b>', esc([p.tipo, p.servico, p.unidade].filter(Boolean).join(', ')))}</td>
-                    <td>${celPill(p.fase || 'Planejamento', p.fase === 'Concluído' ? 'verde' : p.fase === 'Execução e recebimento' ? 'ambar' : 'roxo')}</td>
+                    <td>${celPill(p.fase || 'Planejamento', p.fase === 'Concluído' ? 'verde' : p.fase === 'Execução e recebimento' ? 'azul' : 'roxo')}</td>
                     <td>${esc(textoEtapa(p))}</td><td>${p.prazo ? dataBR(p.prazo) : '-'}</td><td>${esc(p.responsavel) || '-'}</td></tr>`).join('')}</tbody></table></div></div>`;
             }
             function desenharProjeto(p) {
@@ -117,7 +117,7 @@
                                 ${abertas.length ? `<table class="pn-tab pj-itens"><thead><tr><th>Item</th><th>Prioridade</th><th>Aberto em</th><th>Status</th>${ed ? '<th><span class="sr-only">Ações</span></th>' : ''}</tr></thead><tbody>${abertas.map(d => `<tr>
                                     <td><button type="button" class="pj-item" data-pj-demanda="${d.id}">${celDuas('<b>' + esc(d.titulo) + '</b>', esc(d.setor || ''))}</button></td>
                                     <td>${celPill(d.prioridade || 'Baixa', d.prioridade === 'Alta' ? 'vermelho' : d.prioridade === 'Média' ? 'ambar' : 'neutro')}</td>
-                                    <td>${celDiaMes(d.data)}</td><td>${d.status === 'Em Andamento' ? 'Em andamento' : esc(d.status || 'Pendente')}</td>
+                                    <td>${celDiaMes(d.data)}</td><td class="st-txt ${d.status === 'Em Andamento' ? 'andamento' : 'pendente'}">${d.status === 'Em Andamento' ? 'Em andamento' : esc(d.status || 'Pendente')}</td>
                                     ${ed ? `<td><button type="button" class="pj-desvincular" data-pj-desvincular="${d.id}" title="Tirar do projeto" aria-label="Tirar a demanda do projeto"><i class="fas fa-link-slash" aria-hidden="true"></i></button></td>` : ''}</tr>`).join('')}</tbody></table>`
                                     : `<p class="pn-vazio">${ds.length ? 'Todas as demandas vinculadas estão concluídas.' : 'Sem demandas vinculadas.'}</p>`}
                             </article>

@@ -236,7 +236,7 @@
                     <div><span class="pn-fila-tit">${esc(d.titulo || 'Sem descrição')}</span>
                         <span class="pn-fila-meta">${d.setor ? `<span class="pn-local-chip">${esc(d.setor)}</span>` : ''}<span class="pn-pri-txt ${cls}">${pri}</span><span>${esc(servNome)}</span></span></div>
                     <span class="pn-pri ${cls}">${pri}</span>
-                    <span class="pn-fila-status">${d.status === 'Em Andamento' ? 'Em andamento' : esc(d.status || 'Pendente')}</span>
+                    <span class="pn-fila-status ${d.status === 'Em Andamento' ? 'andamento' : 'pendente'}">${d.status === 'Em Andamento' ? 'Em andamento' : esc(d.status || 'Pendente')}</span>
                     <span class="pn-du"><b>${dias ? _pnTexto(dias) : 'menos de 1 dia'}</b><span>desde ${_pnDiaMes(d.data)}</span></span>
                 </button>`;
             }).join('');
