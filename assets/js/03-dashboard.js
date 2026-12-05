@@ -236,7 +236,7 @@
                     <div><span class="pn-fila-tit">${esc(d.titulo || 'Sem descrição')}</span>
                         <span class="pn-fila-meta">${d.setor ? `<span class="pn-local-chip">${esc(d.setor)}</span>` : ''}<span class="pn-pri-txt ${cls}">${pri}</span><span>${esc(servNome)}</span></span></div>
                     <span class="pn-pri ${cls}">${pri}</span>
-                    <span class="pn-fila-status">${d.status === 'Em Andamento' ? 'Em andamento' : esc(d.status || 'Pendente')}</span>
+                    <span class="pn-fila-status ${d.status === 'Em Andamento' ? 'andamento' : 'pendente'}">${d.status === 'Em Andamento' ? 'Em andamento' : esc(d.status || 'Pendente')}</span>
                     <span class="pn-du"><b>${dias ? _pnTexto(dias) : 'menos de 1 dia'}</b><span>desde ${_pnDiaMes(d.data)}</span></span>
                 </button>`;
             }).join('');
@@ -319,15 +319,48 @@
                 const f = frota.filter(v => no(v.hora_inicial));
                 cel.push(['Garagem', _pnNum(f.length), `${_pnNum(f.filter(v => v.tipo === 'servidor').length)} de servidores, ${_pnNum(f.filter(v => v.tipo === 'visitante').length)} de visitantes`]);
             }
-            if (pode('eventos', 'ver')) {
-                const ev = eventos.filter(v => no(v.data));
-                cel.push(['Eventos', _pnNum(ev.length), _pnNum(ev.reduce((s, e) => s + (parseInt(e.publico) || 0), 0)) + ' pessoas de público']);
-            }
-            if (pode('crachas', 'ver')) cel.push(['Crachás', _pnNum(crachas.filter(c => no(c.data_solicitacao)).length), 'pedidos de crachá']);
             if (!cel.length) { el.innerHTML = ''; return; }
             el.innerHTML = `
                 <h3 class="pn-titulo">Outros controles ${mes ? 'em ' + _pnNomeMes(mes).toLowerCase() : 'no período todo'}</h3>
                 <div class="pn-outros-grade">${cel.map(([r, v, s]) => `<div class="pn-outro"><div class="pn-kpi-rot">${r}</div><div class="pn-kpi-val">${v}</div><div class="pn-kpi-sub">${s}</div></div>`).join('')}</div>`;
+        }
+
+        // Eventos: próximos e o resumo do mês escolhido
+        function _pnCardEventos(mes) {
+            const el = document.getElementById('pn-eventos'); if (!el) return;
+            if (!pode('eventos', 'ver') || typeof eventos === 'undefined') { el.innerHTML = ''; return; }
+            const h = _pnHoje(), hojeIso = h.getFullYear() + '-' + String(h.getMonth() + 1).padStart(2, '0') + '-' + String(h.getDate()).padStart(2, '0');
+            const doMes = eventos.filter(e => !mes || (e.data || '').startsWith(mes));
+            const publico = doMes.reduce((s, e) => s + (parseInt(e.publico) || 0), 0);
+            const proximos = eventos.filter(e => (e.data || '') >= hojeIso).sort((a, b) => (a.data + (a.hora_inicio || '')).localeCompare(b.data + (b.hora_inicio || ''))).slice(0, 4);
+            const dia = iso => { const d = new Date(iso + 'T12:00:00'); return ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][d.getDay()] + ', ' + iso.slice(8, 10) + '/' + iso.slice(5, 7); };
+            const hora = e => e.hora_inicio ? e.hora_inicio.slice(0, 5).replace(':00', 'h').replace(':', 'h') + (e.hora_fim ? ' às ' + e.hora_fim.slice(0, 5).replace(':00', 'h').replace(':', 'h') : '') : '';
+            el.innerHTML = `
+                <div class="pn-topo"><h3 class="pn-titulo">Eventos</h3><button type="button" class="pn-link" onclick="switchTab('eventos')">Ver a agenda</button></div>
+                <div class="pn-mini">
+                    <div><span class="pn-kpi-rot">${mes ? _pnNomeMes(mes, false) : 'No período'}</span><b>${_pnNum(doMes.length)}</b><span class="pn-kpi-sub">${doMes.length === 1 ? 'evento' : 'eventos'}</span></div>
+                    <div><span class="pn-kpi-rot">Público</span><b>${_pnNum(publico)}</b><span class="pn-kpi-sub">pessoas</span></div>
+                    <div><span class="pn-kpi-rot">Externos</span><b>${_pnNum(doMes.filter(e => e.tipo === 'Externo').length)}</b><span class="pn-kpi-sub">no mesmo período</span></div>
+                </div>
+                <h4 class="pn-sub">Próximos</h4>
+                ${proximos.map(e => `<div class="pn-ev"><span class="pn-ev-dia">${dia(e.data)}</span><span class="pn-ev-nome"><b>${esc(e.nome || 'Evento')}</b><small>${[e.local ? esc(e.local) : '', hora(e), e.publico ? _pnNum(parseInt(e.publico) || 0) + ' pessoas' : ''].filter(Boolean).join(', ')}</small></span></div>`).join('') || '<p class="pn-vazio">Nenhum evento marcado daqui para frente.</p>'}`;
+        }
+        // Crachás: o que está esperando e o que foi entregue no mês
+        function _pnCardCrachas(mes) {
+            const el = document.getElementById('pn-crachas'); if (!el) return;
+            if (!pode('crachas', 'ver') || typeof crachas === 'undefined') { el.innerHTML = ''; return; }
+            const aguardando = crachas.filter(c => (c.status || 'Solicitado') === 'Solicitado');
+            const prontos = crachas.filter(c => c.status === 'Confeccionado');
+            const entregues = crachas.filter(c => c.status === 'Entregue' && (!mes || (c.data_entrega || c.data_solicitacao || '').startsWith(mes)));
+            const pedidos = crachas.filter(c => !mes || (c.data_solicitacao || '').startsWith(mes));
+            el.innerHTML = `
+                <div class="pn-topo"><h3 class="pn-titulo">Crachás</h3><button type="button" class="pn-link" onclick="switchTab('crachas')">Ver crachás</button></div>
+                <div class="pn-mini">
+                    <div><span class="pn-kpi-rot">Para confeccionar</span><b class="${aguardando.length ? 'pn-ab' : ''}">${_pnNum(aguardando.length)}</b><span class="pn-kpi-sub">pedidos</span></div>
+                    <div><span class="pn-kpi-rot">Prontos</span><b>${_pnNum(prontos.length)}</b><span class="pn-kpi-sub">para entregar</span></div>
+                    <div><span class="pn-kpi-rot">Entregues</span><b>${_pnNum(entregues.length)}</b><span class="pn-kpi-sub">${mes ? 'em ' + _pnNomeMes(mes, false).toLowerCase() : 'no total'}</span></div>
+                </div>
+                <p class="pn-nota">${_pnNum(pedidos.length)} ${pedidos.length === 1 ? 'pedido' : 'pedidos'} ${mes ? 'em ' + _pnNomeMes(mes, false).toLowerCase() : 'no período'}.${prontos.length ? ' Prontos: ' + prontos.slice(0, 3).map(c => esc(c.nome)).join(', ') + (prontos.length > 3 ? ' e mais ' + (prontos.length - 3) : '') + '.' : ''}</p>`;
         }
 
         // Contadores de demandas em aberto no menu lateral
@@ -367,11 +400,12 @@
             }
             _pnCardAberto(abertas);
             _pnCardMes(lista, mes);
-            _pnCardSede(lista, abertas);
             _pnCardFila(abertas);
             window._pnCardProjetos?.();
             _pnCardServicos(lista);
             _pnCardMeses(lista);
+            _pnCardEventos(mes);
+            _pnCardCrachas(mes);
             _pnCardOutros(mes);
         }
 

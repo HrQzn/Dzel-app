@@ -49,7 +49,7 @@
             document.getElementById('titulo-form-ocorrencia').innerHTML = '<i class="fas fa-pen"></i> Editando Ocorrência';
             const btn = document.getElementById('btn-submit-oco');
             btn.innerHTML = '<i class="fas fa-save"></i> Salvar Alterações';
-            btn.style.background = 'linear-gradient(135deg, var(--edit), #d97706)';
+            btn.style.background = 'linear-gradient(135deg, var(--edit), #C2410C)';
             document.getElementById('btn-cancel-oco').style.display = 'block';
             document.getElementById('oco-status-edit').style.display = 'block';
             document.getElementById('oco-status-edit').value = o.status;
@@ -83,12 +83,21 @@
             const dia   = document.getElementById('filtro-dia-oco').value;
             const termo = document.getElementById('filtro-busca-oco').value.toUpperCase();
             const stat  = document.getElementById('filtro-status-oco').value;
+            // Filtro vindo do cartão do contrato (Contratos > Ocorrências), com aviso para limpar
+            const ctId  = window.filtroContratoOco || null;
+            const doContrato = ctId ? (o => window.ocorrenciaDoContrato ? window.ocorrenciaDoContrato(o, ctId) : o.contrato_id == ctId) : null;
+            const aviso = document.getElementById('oco-filtro-contrato');
+            if (aviso) {
+                aviso.hidden = !ctId;
+                aviso.innerHTML = ctId ? `<span><i class="fas fa-file-signature" aria-hidden="true"></i> Mostrando as ocorrências do contrato ${esc(window.nomeContrato ? window.nomeContrato(ctId) : '')}</span><button type="button" onclick="window.filtroContratoOco = null; window.renderizarApenasOcorrencias()">Mostrar todas</button>` : '';
+            }
             const lista = ocorrencias.filter(o => {
                 const bM = !mes  || (o.data_hora || '').startsWith(mes);
                 const bD = !dia  || diaLocalISO(o.data_hora) === dia;
                 const bS = !stat || o.status === stat;
-                const bT = !termo || ((o.unidade||'')+(o.local||'')+(o.categoria||'')+(o.descricao||'')+(o.responsavel||'')+(o.numero||'')).toUpperCase().includes(termo);
-                return bM && bD && bS && bT;
+                const bT = !termo || [o.unidade, o.local, o.categoria, o.descricao, o.responsavel, o.numero, o.contratada].map(v => v || '').join(' ').toUpperCase().includes(termo);
+                const bC = !doContrato || doContrato(o);
+                return bM && bD && bS && bT && bC;
             });
             document.getElementById('dash-oco-total').innerText     = lista.length;
             document.getElementById('dash-oco-abertas').innerText   = lista.filter(o => o.status === 'Aberta').length;
@@ -102,7 +111,7 @@
             renderPaginated({
                 tableId: 'tabela-ocorrencias', items: lista, colspan: 7,
                 emptyMsg: 'Nenhuma ocorrência encontrada.',
-                filterKey: mes + '|' + dia + '|' + termo + '|' + stat,
+                filterKey: mes + '|' + dia + '|' + termo + '|' + stat + '|' + (ctId || ''),
                 rerender: window.renderizarApenasOcorrencias,
                 rowFn: (o) => {
                 const dataFmt = formatarDataHoraCompleta(o.data_hora);
@@ -117,7 +126,7 @@
                 const btnEdit = pode('ocorrencias','editar') ? `<button onclick="editarOcorrencia(${o.id})" class="action-btn btn-edit" title="Editar" aria-label="Editar registro"><i class="fas fa-pen" aria-hidden="true"></i></button>` : '';
                 const btnDel  = pode('ocorrencias','excluir') ? `<button onclick="deletarOcorrencia(${o.id})" class="action-btn btn-delete" title="Excluir" aria-label="Excluir registro"><i class="fas fa-trash" aria-hidden="true"></i></button>` : '';
                 const tomGrav = { 'Alta': 'vermelho', 'Média': 'ambar' }[o.gravidade] || 'neutro';
-                const tomStat = { 'Aberta': 'vermelho', 'Em tratativa': 'ambar', 'Encerrada': 'verde' }[o.status] || 'neutro';
+                const tomStat = { 'Aberta': 'vermelho', 'Em Tratativa': 'azul', 'Em tratativa': 'azul', 'Encerrada': 'verde' }[o.status] || 'neutro';
                 const ondeFoi = [o.unidade, o.local].filter(Boolean).map(esc).join(', ');
                 const tempoTxt = o.status === 'Encerrada' && o.data_encerramento ? calcularTempoOco(o.data_hora, o.data_encerramento) : calcularTempoOco(o.data_hora);
                 return `<tr>

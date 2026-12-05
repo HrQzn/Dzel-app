@@ -236,7 +236,7 @@
                         ${podeEditar ? `<button type="button" class="detalhe-editar" aria-label="Editar demanda" title="Editar"><i class="fas fa-pen" aria-hidden="true"></i></button>` : ''}
                     </div>
                     <div class="detalhe-corpo">
-                        <div class="detalhe-etiquetas">${celPill('Prioridade ' + pri.toLowerCase(), pri === 'Alta' ? 'vermelho' : pri === 'Média' ? 'ambar' : 'neutro')}${celPill(st === 'Em Andamento' ? 'Em andamento' : st, st === 'Concluído' ? 'verde' : st === 'Em Andamento' ? 'ambar' : 'neutro')}</div>
+                        <div class="detalhe-etiquetas">${celPill('Prioridade ' + pri.toLowerCase(), pri === 'Alta' ? 'vermelho' : pri === 'Média' ? 'ambar' : 'neutro')}${celPill(st === 'Em Andamento' ? 'Em andamento' : st, st === 'Concluído' ? 'verde' : st === 'Em Andamento' ? 'azul' : 'vermelho')}</div>
                         <p class="detalhe-tit">${esc(d.titulo || 'Sem descrição')}</p>
                         ${d.setor ? `<div class="detalhe-locais">${celChip(d.setor)}</div>` : ''}
                         <dl class="detalhe-info">${linhas.map(([r, v]) => `<div><dt>${r}</dt><dd>${v}</dd></div>`).join('')}</dl>
@@ -270,6 +270,9 @@
                 el.querySelector('.detalhe-voltar').focus();
             };
             document.addEventListener('click', (e) => {
+                const ficha = e.target.closest('.cel-ficha'), avancar = e.target.closest('.cel-avancar');
+                if (ficha) { abrirDetalheDemanda(Number(ficha.dataset.id), ficha.dataset.origem || undefined, ficha); return; }
+                if (avancar) { avancar.disabled = true; Promise.resolve(avancarStatus(Number(avancar.dataset.id), avancar.dataset.origem || undefined)).finally(() => { avancar.disabled = false; }); return; }
                 if (!celular.matches) return;
                 const tr = e.target.closest('.tabela-refinada tbody tr');
                 if (!tr || e.target.closest('button, a, input, select, label, textarea')) return;

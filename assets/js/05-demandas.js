@@ -232,7 +232,7 @@
             if (btn) {
                 if (!btn.dataset.originalText) { btn.dataset.originalText = btn.innerText; btn.dataset.originalBg = btn.style.background; }
                 btn.innerText = 'Salvar Alterações';
-                btn.style.background = 'linear-gradient(135deg, var(--edit), #d97706)';
+                btn.style.background = 'linear-gradient(135deg, var(--edit), #C2410C)';
             }
             document.getElementById(`btn-cancel-${prefixo}`).style.display = 'inline-flex';
             preencherExtras(prefixo, d);
@@ -364,7 +364,7 @@
             document.getElementById('demanda-data').value = d.data;
             document.getElementById('demanda-hora').value = d.hora || '00:00';
             document.getElementById('titulo-form-demanda').innerHTML = '<i class="fas fa-edit"></i> Editando O.S. ' + d.id;
-            const btn = document.getElementById('btn-submit-demanda'); btn.innerText = "Salvar"; btn.style.background = "linear-gradient(135deg, var(--edit), #d97706)";
+            const btn = document.getElementById('btn-submit-demanda'); btn.innerText = "Salvar"; btn.style.background = "linear-gradient(135deg, var(--edit), #C2410C)";
             document.getElementById('btn-cancel-demanda').style.display = "block";
             const selStatus = document.getElementById('demanda-status-edit'); selStatus.style.display = "block"; selStatus.value = d.status;
             // Encerramento: mostrar se Concluído e preencher com data_fim existente
