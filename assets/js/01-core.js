@@ -561,6 +561,7 @@
             _armarFailsafeSplash();
             // FIX: usa classe em vez de style inline para não quebrar o seletor CSS
             document.getElementById('app-content').classList.add('app-visible');
+            document.documentElement.classList.add('app-on'); // mostra a barra de atalhos do celular (sem depender de :has)
             document.getElementById('user-display').innerText = `Olá, ${userData.nome}`;
             document.getElementById('user-role-display').innerText = userData.isAdmin ? 'Administrador Geral' : 'Usuário Padrão';
             const initials = userData.nome.split(' ').map(n => n[0]).slice(0,2).join('').toUpperCase();
