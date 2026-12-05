@@ -333,7 +333,7 @@
                 nav.id = 'barra-inferior'; nav.className = 'barra-inferior no-print'; nav.setAttribute('aria-label', 'Atalhos');
                 nav.innerHTML = `<button type="button" data-ir="dashboard"><i class="fas fa-chart-pie" aria-hidden="true"></i><span>Painel</span></button>
                     <button type="button" data-ir="demandas"><i class="fas fa-clipboard-list" aria-hidden="true"></i><span>Demandas</span></button>
-                    <button type="button" class="barra-nova" data-ir="nova" aria-label="Nova demanda"><i class="fas fa-plus" aria-hidden="true"></i></button>
+                    <button type="button" class="barra-nova" data-ir="nova" aria-label="Nova demanda"><span class="barra-nova-ic" aria-hidden="true"><i class="fas fa-plus"></i></span><span aria-hidden="true">Nova</span></button>
                     <button type="button" data-ir="projetos"><i class="fas fa-diagram-project" aria-hidden="true"></i><span>Projetos</span></button>
                     <button type="button" data-ir="menu"><i class="fas fa-bars" aria-hidden="true"></i><span>Mais</span></button>`;
                 document.body.appendChild(nav);
@@ -341,7 +341,12 @@
                     const b = e.target.closest('[data-ir]'); if (!b) return;
                     const ir = b.dataset.ir;
                     if (ir === 'menu') { toggleSidebar(); return; }
-                    if (ir === 'nova') { painelNovaDemanda(); return; }
+                    if (ir === 'nova') {
+                        // Na lista de um serviço (Ar, Predial, Limpeza) abre o formulário dele; nas outras telas, o geral
+                        const atual = document.querySelector('section.section.active');
+                        if (atual && ['demandas', 'predial', 'ar', 'limpeza'].includes(atual.id)) { novoRegistro(atual.id); return; }
+                        painelNovaDemanda(); return;
+                    }
                     if (ir === 'demandas') { const aba = ['demandas', 'predial', 'ar', 'limpeza'].find(a => { const t = $('tab-' + a); return t && !t.classList.contains('hidden-tab'); }); if (aba) switchTab(aba); return; }
                     switchTab(ir);
                 });
