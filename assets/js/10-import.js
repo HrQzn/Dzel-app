@@ -335,7 +335,7 @@
                     const checked = selecionadas.has(p._linha) ? 'checked' : '';
                     const cls = p._erros.length ? 'style="background:#fef2f2"' : (p._avisos.length ? 'style="background:#fffbeb"' : '');
                     const erroTxt = p._erros.length ? `<small style="color:var(--danger)">⚠ ${esc(p._erros.join(', '))}</small>` : '';
-                    const avisoTxt = (!p._erros.length && p._avisos.length) ? `<small style="color:#b45309">⚠ ${esc(p._avisos.join(', '))}</small>` : '';
+                    const avisoTxt = (!p._erros.length && p._avisos.length) ? `<small style="color:var(--t-ambar, #b45309)">⚠ ${esc(p._avisos.join(', '))}</small>` : '';
                     const catSel = p._erros.length
                         ? '<small style="color:var(--text-muted)">—</small>'
                         : `<select class="import-cat-select" data-linha="${p._linha}" style="width:100%;min-width:150px;padding:4px;border:1px solid var(--border);border-radius:6px;font-size:0.74rem">${optsCat(p._categoria)}</select>`;

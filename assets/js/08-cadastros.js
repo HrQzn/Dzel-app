@@ -7,8 +7,9 @@
             const horaEntrada = idEdicao ? dataLocalParaISO(document.getElementById('vis-entrada').value) : dataLocalParaISO(DateUtils.getToInput());
             const novoVisitante = { id, foto: fotoBase64 || null, nome: document.getElementById('vis-nome').value.toUpperCase(), doc: document.getElementById('vis-doc').value.toUpperCase(), empresa: document.getElementById('vis-empresa').value.toUpperCase(), contato: document.getElementById('vis-contato').value.toUpperCase(), responsavel: document.getElementById('vis-responsavel').value.toUpperCase(), finalidade: document.getElementById('vis-finalidade').value.toUpperCase(), entrada: horaEntrada, status: idEdicao ? document.getElementById('vis-status-edit').value : 'Ativo', saida: null };
             if(idEdicao) { const ant = visitantes.find(v => v.id == id); if (!novoVisitante.foto && ant && ant.foto) novoVisitante.foto = ant.foto; if (novoVisitante.status === 'Saiu' && (!ant || !ant.saida)) novoVisitante.saida = new Date().toISOString(); else if (ant && ant.saida) novoVisitante.saida = ant.saida; registrarLog('Edição', 'Visitantes', `Alterou visitante: ${novoVisitante.nome}`); }
+            Object.assign(novoVisitante, await extrasDe('visitantes'));
             const { error } = await sb.from('visitantes').upsert(novoVisitante);
-            if(error) alert('Erro: ' + error.message); else { syncSheets('visitantes', 'upsert', novoVisitante); cancelarEdicaoVisitante(); carregarDados(); }
+            if(error) alert('Erro: ' + error.message); else { syncSheets('visitantes', 'upsert', novoVisitante); cancelarEdicaoVisitante(); carregarDados(); fecharPainel({ salvo: true }); }
         });
 
         window.editarVisitante = function(id) {
@@ -25,10 +26,11 @@
             const defaultIcon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23eee'/%3E%3Cpath fill='%23ccc' d='M50 50c-13.8 0-25-11.2-25-25s11.2-25 25-25 25 11.2 25 25-11.2 25-25 25zm0 10c16.7 0 50 8.3 50 25v15H0v-15c0-16.7 33.3-25 50-25z'/%3E%3C/svg%3E";
             if (v.foto) { preview.src = v.foto; document.getElementById('vis-foto-base64').value = v.foto; } else { preview.src = defaultIcon; document.getElementById('vis-foto-base64').value = ""; }
             document.getElementById('titulo-form-visitante').innerHTML = '<i class="fas fa-edit"></i> Editando Visitante';
-            const btn = document.getElementById('btn-submit-vis'); btn.innerText = "Salvar"; btn.style.background = "linear-gradient(135deg, var(--edit), #d97706)";
+            const btn = document.getElementById('btn-submit-vis'); btn.innerText = "Salvar"; btn.style.background = "linear-gradient(135deg, var(--edit), #C2410C)";
             document.getElementById('btn-cancel-vis').style.display = "block";
             const selStat = document.getElementById('vis-status-edit'); selStat.style.display="block"; selStat.value = v.status;
-            document.getElementById('visitantes').scrollIntoView({behavior:'smooth'});
+            preencherExtras('visitantes', v);
+            abrirPainel('visitantes');
         }
 
         window.deletarVisitante = async function(id) {
@@ -70,7 +72,7 @@
                     if (pode('visitantes', 'editar')) buttons += `<button onclick="editarVisitante(${v.id})" class="action-btn btn-edit" title="Editar" aria-label="Editar registro"><i class="fas fa-pen" aria-hidden="true"></i></button>`;
                     if (pode('visitantes', 'excluir')) buttons += `<button onclick="deletarVisitante(${v.id})" class="action-btn btn-delete" title="Excluir" aria-label="Excluir registro"><i class="fas fa-trash" aria-hidden="true"></i></button>`;
                     const imgTag = `<img src="${esc(v.foto || defaultIcon)}" class="avatar-table">`;
-                    return `<tr><td>${badge}</td><td>${imgTag}<strong>${esc(v.nome)}</strong><br><small style="color:var(--text-muted)">${esc(v.contato)}</small></td><td>${esc(v.empresa) || '-'}<br><small style="color:var(--text-muted)">${esc(v.doc)}</small></td><td>${esc(v.responsavel)}<br><small style="color:var(--text-muted)">${esc(v.finalidade)}</small></td><td style="font-family:'JetBrains Mono',monospace;font-size:0.8rem;">Ent: ${dataEnt}<br>Sai: ${dataSai}</td><td style="min-width:140px">${btnBaixa}${buttons}</td></tr>`;
+                    return `<tr><td>${celPill(v.status === 'Ativo' ? 'Na empresa' : 'Saiu', v.status === 'Ativo' ? 'ambar' : 'neutro')}</td><td><div class="cel-pessoa">${v.foto ? `<img src="${esc(v.foto)}" class="cel-avatar" alt="">` : `<span class="cel-avatar" aria-hidden="true">${celIniciais(v.nome)}</span>`}${celDuas('<b>' + esc(v.nome) + '</b>', esc(v.contato))}</div></td><td>${celDuas(esc(v.empresa) || '-', v.doc ? '<span class="cel-mono">' + esc(celMascara(v.doc)) + '</span>' : '')}</td><td>${celDuas(esc(v.responsavel) || '-', [esc(v.finalidade), v.unidade && v.unidade !== 'Sede' ? esc(v.unidade) : ''].filter(Boolean).join(', '))}</td><td>${celDuas(celQuando(v.entrada), v.saida ? celSaida(v.entrada, v.saida) : (v.status === 'Ativo' ? 'ainda na empresa' : ''))}</td><td>${celAcoes(btnBaixa + buttons)}</td></tr>`;
                 }
             });
         }
@@ -120,8 +122,9 @@
             const horaEntrada = idEdicao ? dataLocalParaISO(document.getElementById('veiculo-hora-saida').value) : dataLocalParaISO(DateUtils.getToInput());
             const novoVeiculo = { id, tipo, carro: document.getElementById('veiculo-carro').value.toUpperCase(), motorista: document.getElementById('veiculo-motorista').value.toUpperCase(), setor: document.getElementById('veiculo-setor').value.toUpperCase(), contato: document.getElementById('veiculo-contato').value.toUpperCase(), destino: document.getElementById('veiculo-destino').value.toUpperCase(), hora_inicial: horaEntrada, status: idEdicao ? document.getElementById('veiculo-status-edit').value : 'Aberto', hora_final: null };
             if(idEdicao) { const ant = frota.find(f => f.id == id); if (novoVeiculo.status === 'Aberto') { novoVeiculo.hora_final = null; } else if (ant && ant.hora_final) { novoVeiculo.hora_final = ant.hora_final; } registrarLog('Edição', 'Garagem', `Alterou registro: ${novoVeiculo.carro}`); }
+            Object.assign(novoVeiculo, await extrasDe('veiculos'));
             const { error } = await sb.from('frota').upsert(novoVeiculo);
-            if(error) alert('Erro: ' + error.message); else { syncSheets('frota', 'upsert', novoVeiculo); cancelarEdicaoVeiculo(); window.atualizarLabels(); carregarDados(); }
+            if(error) alert('Erro: ' + error.message); else { syncSheets('frota', 'upsert', novoVeiculo); cancelarEdicaoVeiculo(); window.atualizarLabels(); carregarDados(); fecharPainel({ salvo: true }); }
         });
 
         window.editarVeiculo = function(id) {
@@ -135,12 +138,13 @@
             if(f.hora_inicial) document.getElementById('veiculo-hora-saida').value = DateUtils.isoParaInputBRT(f.hora_inicial);
             if (f.tipo === 'servidor') document.getElementById('radio-servidor').checked = true; else document.getElementById('radio-visitante').checked = true;
             document.getElementById('titulo-form-veiculo').innerHTML = '<i class="fas fa-edit"></i> Editando';
-            const btn = document.getElementById('btn-submit-veiculo'); btn.innerText = "Salvar"; btn.style.background = "linear-gradient(135deg, var(--edit), #d97706)";
+            const btn = document.getElementById('btn-submit-veiculo'); btn.innerText = "Salvar"; btn.style.background = "linear-gradient(135deg, var(--edit), #C2410C)";
             document.getElementById('btn-cancel-veiculo').style.display = "block";
             document.getElementById('container-status-veiculo').style.display = "block";
             document.getElementById('veiculo-status-edit').value = f.status;
             window.atualizarLabels();
-            document.getElementById('veiculos').scrollIntoView({behavior: 'smooth'});
+            preencherExtras('veiculos', f);
+            abrirPainel('veiculos');
         }
 
         window.deletarVeiculo = async function(id) {
@@ -191,7 +195,7 @@
                     let buttons = '';
                     if (pode('veiculos', 'editar')) buttons += `<button onclick="editarVeiculo(${f.id})" class="action-btn btn-edit" title="Editar" aria-label="Editar registro"><i class="fas fa-pen" aria-hidden="true"></i></button>`;
                     if (pode('veiculos', 'excluir')) buttons += `<button onclick="deletarVeiculo(${f.id})" class="action-btn btn-delete" title="Excluir" aria-label="Excluir registro"><i class="fas fa-trash" aria-hidden="true"></i></button>`;
-                    return `<tr><td>${badge}</td><td>${icon}</td><td><strong>${esc(f.motorista)}</strong><br><small style="color:var(--text-muted)">${esc(f.contato)}</small></td><td>${esc(f.carro)}</td><td>${esc(f.setor) || '-'}</td><td style="font-family:'JetBrains Mono',monospace;font-size:0.8rem;">Ent: ${dIn}<br>Sai: ${dOut}</td><td>${tempoDisplay}</td><td style="min-width:140px">${btnBaixa}${buttons}</td></tr>`;
+                    return `<tr><td>${celPill(f.status === 'Aberto' ? 'Estacionado' : 'Finalizado', f.status === 'Aberto' ? 'ambar' : 'neutro')}</td><td>${f.tipo === 'servidor' ? 'Servidor' : 'Visitante'}</td><td>${celDuas('<b>' + esc(f.motorista) + '</b>', esc(f.contato))}</td><td>${celVeiculo(f.carro)}</td><td>${celDuas(esc(f.setor) || '-', f.unidade && f.unidade !== 'Sede' ? esc(f.unidade) : '')}</td><td>${celDuas(celQuando(f.hora_inicial), f.hora_final ? celSaida(f.hora_inicial, f.hora_final) : 'ainda na garagem')}</td><td><span class="cel-tempo${f.status === 'Aberto' ? ' ativo' : ''}">${tempoStr}</span></td><td>${celAcoes((f.status === 'Aberto' ? btnBaixa : '') + buttons)}</td></tr>`;
                 }
             });
         }
@@ -232,8 +236,10 @@
             const id = idEdicao || Date.now();
             const novoEvento = { id, tipo: document.querySelector('input[name="tipoEvento"]:checked').value, nome: document.getElementById('evento-nome').value.toUpperCase(), organizador: document.getElementById('evento-organizador').value.toUpperCase(), data: document.getElementById('evento-data').value, publico: parseInt(document.getElementById('evento-publico').value) || 0, local: document.getElementById('evento-local').value.toUpperCase(), coffee: document.getElementById('evento-coffee').checked, obs: document.getElementById('evento-obs').value.toUpperCase() };
             if(idEdicao) registrarLog('Edição', 'Eventos', `Alterou evento: ${novoEvento.nome}`);
+            if (conferirConflitoEvento().length && !confirm('Esse espaço já tem evento nessa data e horário. Salvar assim mesmo?')) return;
+            Object.assign(novoEvento, await extrasDe('eventos'));
             const { error } = await sb.from('eventos').upsert(novoEvento);
-            if(error) alert('Erro ao salvar evento: ' + error.message); else { syncSheets('eventos','upsert',novoEvento); cancelarEdicaoEvento(); carregarDados(); }
+            if(error) alert('Erro ao salvar evento: ' + error.message); else { syncSheets('eventos','upsert',novoEvento); cancelarEdicaoEvento(); carregarDados(); fecharPainel({ salvo: true }); }
         });
 
         window.editarEvento = function(id) {
@@ -249,9 +255,10 @@
             const radios = document.getElementsByName('tipoEvento');
             for(let i=0; i<radios.length; i++) { if(radios[i].value === ev.tipo) radios[i].checked = true; }
             document.getElementById('titulo-form-evento').innerHTML = '<i class="fas fa-edit"></i> Editando Evento';
-            const btn = document.getElementById('btn-submit-evento'); btn.innerText = "Salvar Evento"; btn.style.background = "linear-gradient(135deg, var(--edit), #d97706)";
+            const btn = document.getElementById('btn-submit-evento'); btn.innerText = "Salvar Evento"; btn.style.background = "linear-gradient(135deg, var(--edit), #C2410C)";
             document.getElementById('btn-cancel-evento').style.display = "block";
-            document.getElementById('eventos').scrollIntoView({behavior: 'smooth'});
+            preencherExtras('eventos', ev);
+            abrirPainel('eventos');
         }
 
         window.cancelarEdicaoEvento = function() {
@@ -276,12 +283,14 @@
             document.getElementById('dash-eventos-qtd').innerText = lista.length;
             document.getElementById('dash-eventos-interno').innerText = lista.filter(e => e.tipo === 'Interno').length;
             document.getElementById('dash-eventos-externo').innerText = lista.filter(e => e.tipo === 'Externo').length;
+            { const elCafe = document.getElementById('dash-eventos-cafe'); if (elCafe) elCafe.innerText = lista.filter(e => e.coffee).length; }
+            window.renderizarAgendaEventos?.();
             document.getElementById('dash-eventos-publico').innerText = lista.reduce((sum, ev) => sum + (parseInt(ev.publico) || 0), 0);
             const btnExport = document.getElementById('btn-export-eventos');
             if (pode('eventos', 'exportar')) btnExport.style.display = 'inline-flex'; else btnExport.style.display = 'none';
             if (!secaoVisivel('eventos')) return;
             renderPaginated({
-                tableId: 'tabela-eventos', items: lista, colspan: 6,
+                tableId: 'tabela-eventos', items: lista, colspan: 5,
                 emptyMsg: 'Nenhum evento encontrado.',
                 filterKey: mes + '|' + dia + '|' + busca,
                 rerender: window.renderizarApenasEventos,
@@ -292,7 +301,9 @@
                     let buttons = '';
                     if (pode('eventos', 'editar')) buttons += `<button onclick="editarEvento(${ev.id})" class="action-btn btn-edit" title="Editar" aria-label="Editar registro"><i class="fas fa-pen" aria-hidden="true"></i></button>`;
                     if (pode('eventos', 'excluir')) buttons += `<button onclick="deletarEvento(${ev.id})" class="action-btn btn-delete" title="Excluir" aria-label="Excluir registro"><i class="fas fa-trash" aria-hidden="true"></i></button>`;
-                    return `<tr><td style="font-family:'JetBrains Mono',monospace;font-size:0.82rem;"><strong>${formatarData(ev.data)}</strong></td><td><span class="badge ${badgeClass}">${esc(ev.tipo)}</span></td><td><strong>${esc(ev.nome)}</strong>${iconCoffee}<br><small style="color:var(--text-muted)">${esc(ev.local)}</small>${obsText}</td><td>${esc(ev.organizador)}</td><td><strong style="font-family:'JetBrains Mono',monospace;">${esc(ev.publico)}</strong></td><td style="min-width:100px">${buttons}</td></tr>`;
+                    const tomLocal = /TEATRO/i.test(ev.local || '') ? 'rosa' : /NOBRE/i.test(ev.local || '') ? 'ciano' : '';
+                    const horario = ev.hora_inicio ? ev.hora_inicio.replace(':00', 'h').replace(':', 'h') + (ev.hora_fim ? ' às ' + ev.hora_fim.replace(':00', 'h').replace(':', 'h') : '') : '';
+                    return `<tr><td>${celDuas('<b>' + celDiaMes(ev.data) + '</b>', horario)}</td><td><div class="cel-duas"><span><b>${esc(ev.nome)}</b>${ev.coffee ? ' <i class="fas fa-mug-hot cel-cafe" title="Com coffee break" aria-label="Com coffee break"></i>' : ''}</span><small>${ev.local ? celChip(ev.local, tomLocal) : ''}${ev.organizador ? `<span>Organização: ${esc(ev.organizador)}</span>` : ''}${ev.chamado ? `<span>Chamado ${esc(ev.chamado)}</span>` : ''}${ev.suporte_tecnico ? '<span>Com suporte técnico</span>' : ''}</small>${ev.obs ? `<small class="cel-obs">${esc(ev.obs)}</small>` : ''}</div></td><td>${esc(ev.tipo) || '-'}</td><td class="cel-num">${(parseInt(ev.publico) || 0).toLocaleString('pt-BR')}</td><td>${celAcoes(buttons)}</td></tr>`;
                 }
             });
         }
@@ -317,7 +328,7 @@
             else {
                 if (idEdicao) registrarLog('Edição', 'Crachás', `Editou crachá de: ${novoCracha.nome}`);
                 else registrarLog('Criação', 'Crachás', `Solicitou crachá para: ${novoCracha.nome}`);
-                syncSheets('crachas','upsert',novoCracha); cancelarEdicaoCracha(); carregarDados();
+                syncSheets('crachas','upsert',novoCracha); cancelarEdicaoCracha(); carregarDados(); fecharPainel({ salvo: true });
             }
         });
 
@@ -334,9 +345,9 @@
             document.getElementById('cracha-data').value = c.data_solicitacao;
             document.getElementById('cracha-status').value = c.status;
             document.getElementById('titulo-form-cracha').innerHTML = '<i class="fas fa-edit"></i> Editando Crachá';
-            const btn = document.getElementById('btn-submit-cracha'); btn.innerText = "Salvar Alterações"; btn.style.background = "linear-gradient(135deg, var(--edit), #d97706)";
+            const btn = document.getElementById('btn-submit-cracha'); btn.innerText = "Salvar Alterações"; btn.style.background = "linear-gradient(135deg, var(--edit), #C2410C)";
             document.getElementById('btn-cancel-cracha').style.display = "block";
-            document.getElementById('crachas').scrollIntoView({behavior: 'smooth'});
+            abrirPainel('crachas');
         }
 
         window.cancelarEdicaoCracha = function() {
@@ -374,7 +385,9 @@
                     let buttons = '';
                     if (pode('crachas', 'editar')) buttons += `<button onclick="editarCracha(${c.id})" class="action-btn btn-edit" title="Editar" aria-label="Editar registro"><i class="fas fa-pen" aria-hidden="true"></i></button>`;
                     if (pode('crachas', 'excluir')) buttons += `<button onclick="deletarCracha(${c.id})" class="action-btn btn-delete" title="Excluir" aria-label="Excluir registro"><i class="fas fa-trash" aria-hidden="true"></i></button>`;
-                    return `<tr><td style="font-family:'JetBrains Mono',monospace;font-size:0.82rem;">${formatarData(c.data_solicitacao)}</td><td><strong>${esc(c.nome)}</strong><br><small style="color:var(--text-muted)">DOC: ${esc(c.doc_identidade) || '-'}</small></td><td>${esc(c.setor)}<br><small style="color:var(--text-muted)">${esc(c.cargo) || '-'}</small></td><td>Sala: <strong>${esc(c.sala) || '-'}</strong><br><small style="color:var(--text-muted)">Ramal: ${esc(c.ramal) || '-'}</small></td><td><span class="badge ${badgeClass}">${esc(c.status)}</span>${dataEnt}</td><td>${buttons}</td></tr>`;
+                    const tomCracha = { 'Solicitado': 'roxo', 'Confeccionado': 'azul', 'Entregue': 'verde' }[c.status] || 'neutro';
+                    const sala = c.sala ? (/sala/i.test(c.sala) ? c.sala : 'Sala ' + c.sala) : '';
+                    return `<tr><td class="cel-data">${celDiaMes(c.data_solicitacao)}</td><td>${celDuas('<b>' + esc(c.nome) + '</b>', c.doc_identidade ? '<span class="cel-mono">' + esc(celMascara(c.doc_identidade)) + '</span>' : '')}</td><td>${celDuas(esc(c.setor) || '-', esc(c.cargo))}</td><td>${celDuas(sala ? celChip(sala) : '-', c.ramal ? 'ramal ' + esc(c.ramal) : '')}</td><td>${celDuas(celPill(c.status || 'Solicitado', tomCracha), c.data_entrega ? 'entregue em ' + celDiaMes(c.data_entrega) : esc(c.tipo || ''))}</td><td>${celAcoes(buttons)}</td></tr>`;
                 }
             });
         }

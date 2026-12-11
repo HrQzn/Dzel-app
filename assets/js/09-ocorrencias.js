@@ -28,9 +28,10 @@
             } else {
                 registrarLog('Criação', 'Ocorrências', `Nova ocorrência: ${novaOco.categoria} — ${novaOco.unidade}`);
             }
+            Object.assign(novaOco, await extrasDe('ocorrencias', idEdicao ? ocorrencias.find(o => o.id == id) : null));
             const { error } = await sb.from('ocorrencias').upsert(novaOco);
             if (error) alert('Erro: ' + error.message);
-            else { syncSheets('ocorrencias','upsert',novaOco); cancelarEdicaoOcorrencia(); carregarDados(); }
+            else { syncSheets('ocorrencias','upsert',novaOco); cancelarEdicaoOcorrencia(); carregarDados(); fecharPainel({ salvo: true }); }
         });
 
         window.editarOcorrencia = function(id) {
@@ -48,11 +49,12 @@
             document.getElementById('titulo-form-ocorrencia').innerHTML = '<i class="fas fa-pen"></i> Editando Ocorrência';
             const btn = document.getElementById('btn-submit-oco');
             btn.innerHTML = '<i class="fas fa-save"></i> Salvar Alterações';
-            btn.style.background = 'linear-gradient(135deg, var(--edit), #d97706)';
+            btn.style.background = 'linear-gradient(135deg, var(--edit), #C2410C)';
             document.getElementById('btn-cancel-oco').style.display = 'block';
             document.getElementById('oco-status-edit').style.display = 'block';
             document.getElementById('oco-status-edit').value = o.status;
-            document.getElementById('ocorrencias').scrollIntoView({ behavior: 'smooth' });
+            preencherExtras('ocorrencias', o);
+            abrirPainel('ocorrencias');
         };
 
         window.cancelarEdicaoOcorrencia = function() {
@@ -81,17 +83,27 @@
             const dia   = document.getElementById('filtro-dia-oco').value;
             const termo = document.getElementById('filtro-busca-oco').value.toUpperCase();
             const stat  = document.getElementById('filtro-status-oco').value;
+            // Filtro vindo do cartão do contrato (Contratos > Ocorrências), com aviso para limpar
+            const ctId  = window.filtroContratoOco || null;
+            const doContrato = ctId ? (o => window.ocorrenciaDoContrato ? window.ocorrenciaDoContrato(o, ctId) : o.contrato_id == ctId) : null;
+            const aviso = document.getElementById('oco-filtro-contrato');
+            if (aviso) {
+                aviso.hidden = !ctId;
+                aviso.innerHTML = ctId ? `<span><i class="fas fa-file-signature" aria-hidden="true"></i> Mostrando as ocorrências do contrato ${esc(window.nomeContrato ? window.nomeContrato(ctId) : '')}</span><button type="button" onclick="window.filtroContratoOco = null; window.renderizarApenasOcorrencias()">Mostrar todas</button>` : '';
+            }
             const lista = ocorrencias.filter(o => {
                 const bM = !mes  || (o.data_hora || '').startsWith(mes);
                 const bD = !dia  || diaLocalISO(o.data_hora) === dia;
                 const bS = !stat || o.status === stat;
-                const bT = !termo || ((o.unidade||'')+(o.local||'')+(o.categoria||'')+(o.descricao||'')+(o.responsavel||'')+(o.numero||'')).toUpperCase().includes(termo);
-                return bM && bD && bS && bT;
+                const bT = !termo || [o.unidade, o.local, o.categoria, o.descricao, o.responsavel, o.numero, o.contratada].map(v => v || '').join(' ').toUpperCase().includes(termo);
+                const bC = !doContrato || doContrato(o);
+                return bM && bD && bS && bT && bC;
             });
             document.getElementById('dash-oco-total').innerText     = lista.length;
             document.getElementById('dash-oco-abertas').innerText   = lista.filter(o => o.status === 'Aberta').length;
             document.getElementById('dash-oco-tratativa').innerText = lista.filter(o => o.status === 'Em Tratativa').length;
             document.getElementById('dash-oco-encerradas').innerText= lista.filter(o => o.status === 'Encerrada').length;
+            { const elAlta = document.getElementById('dash-oco-alta'); if (elAlta) elAlta.innerText = lista.filter(o => o.gravidade === 'Alta').length; }
             if (!secaoVisivel('ocorrencias')) return;
 
             const gravClass = { 'Baixa':'bg-concluido', 'Média':'bg-andamento', 'Alta':'bg-pendente', 'Crítica':'bg-critica' };
@@ -99,7 +111,7 @@
             renderPaginated({
                 tableId: 'tabela-ocorrencias', items: lista, colspan: 7,
                 emptyMsg: 'Nenhuma ocorrência encontrada.',
-                filterKey: mes + '|' + dia + '|' + termo + '|' + stat,
+                filterKey: mes + '|' + dia + '|' + termo + '|' + stat + '|' + (ctId || ''),
                 rerender: window.renderizarApenasOcorrencias,
                 rowFn: (o) => {
                 const dataFmt = formatarDataHoraCompleta(o.data_hora);
@@ -113,14 +125,18 @@
                 const btnPrint = `<button onclick="imprimirOcorrencia(${o.id})" class="action-btn btn-print" title="Imprimir R.O." aria-label="Imprimir registro de ocorrência"><i class="fas fa-print" aria-hidden="true"></i></button>`;
                 const btnEdit = pode('ocorrencias','editar') ? `<button onclick="editarOcorrencia(${o.id})" class="action-btn btn-edit" title="Editar" aria-label="Editar registro"><i class="fas fa-pen" aria-hidden="true"></i></button>` : '';
                 const btnDel  = pode('ocorrencias','excluir') ? `<button onclick="deletarOcorrencia(${o.id})" class="action-btn btn-delete" title="Excluir" aria-label="Excluir registro"><i class="fas fa-trash" aria-hidden="true"></i></button>` : '';
+                const tomGrav = { 'Alta': 'vermelho', 'Média': 'ambar' }[o.gravidade] || 'neutro';
+                const tomStat = { 'Aberta': 'vermelho', 'Em Tratativa': 'azul', 'Em tratativa': 'azul', 'Encerrada': 'verde' }[o.status] || 'neutro';
+                const ondeFoi = [o.unidade, o.local].filter(Boolean).map(esc).join(', ');
+                const tempoTxt = o.status === 'Encerrada' && o.data_encerramento ? calcularTempoOco(o.data_hora, o.data_encerramento) : calcularTempoOco(o.data_hora);
                 return `<tr>
-                    <td style="font-family:'JetBrains Mono',monospace;font-size:0.78rem;white-space:nowrap">${dataFmt}</td>
-                    <td><span class="badge ${gravClass[o.gravidade]||'bg-saiu'}">${esc(o.gravidade)}</span></td>
-                    <td>${titulo}<br><small style="color:var(--text-muted)">${esc(o.unidade)} — ${esc(o.local)}</small></td>
-                    <td>${desc}<br><small style="color:var(--text-muted)">Resp: ${esc(o.responsavel)}</small></td>
-                    <td><span class="badge ${statClass[o.status]||'bg-saiu'}">${esc(o.status)}</span></td>
-                    <td>${tempo}</td>
-                    <td style="min-width:170px">${btnWA}${btnPrint}${btnPDF}${btnEdit}${btnDel}</td>
+                    <td><div class="cel-duas cel-ro">${o.numero ? `<small class="cel-mono">R.O. ${esc(o.numero)}</small>` : ''}<span>${celQuando(o.data_hora)}</span></div></td>
+                    <td>${celPill(o.gravidade || 'Baixa', tomGrav)}</td>
+                    <td>${celDuas('<b>' + esc(o.categoria) + '</b>', esc(o.contratada) || ondeFoi)}</td>
+                    <td><div class="cel-duas cel-desc"><span title="${esc(o.descricao)}">${esc(o.descricao) || '-'}${(o.anexos || []).length ? `<i class="fas fa-paperclip cel-icone" title="${o.anexos.length} anexo(s)" aria-label="${o.anexos.length} anexo(s)"></i>` : ''}</span><small>${ondeFoi}${o.responsavel ? (ondeFoi ? ', ' : '') + 'registrado por ' + esc(o.responsavel) : ''}</small></div></td>
+                    <td>${celPill(o.status || 'Aberta', tomStat)}</td>
+                    <td><span class="cel-tempo${o.status === 'Encerrada' ? '' : ' ativo'}">${tempoTxt}</span></td>
+                    <td>${celAcoes(btnPrint + btnPDF + btnWA + btnEdit + btnDel)}</td>
                 </tr>`;
                 }
             });

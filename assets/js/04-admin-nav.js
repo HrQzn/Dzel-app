@@ -30,7 +30,7 @@
             if(!email || !pass || !nome) return alert("Preencha todos os campos obrigatórios!");
             const { data, error } = await sb.rpc('admin_create_user', { email_input: email, pass_input: pass, nome_input: nome, is_admin_input: isAdmin, permissoes_input: perms });
             if(error) alert("Erro ao criar: " + error.message);
-            else { showToast('Usuário criado com sucesso!', 'success'); cancelarEdicaoUsuario(); carregarUsuarios(); registrarLog('Criação', 'Usuários', `Criou usuário: ${email}`); }
+            else { showToast('Usuário criado com sucesso!', 'success'); cancelarEdicaoUsuario(); carregarUsuarios(); fecharPainel({ salvo: true }); registrarLog('Criação', 'Usuários', `Criou usuário: ${email}`); }
         }
 
         async function editarUsuarioSalvar(id) {
@@ -39,7 +39,7 @@
             const perms = montarPermissoesJSON();
             const { error } = await sb.rpc('admin_update_user_meta', { user_id_input: id, nome_input: nome, role_input: 'custom', is_admin_input: isAdmin, permissoes_input: perms });
             if(error) alert("Erro ao atualizar: " + error.message);
-            else { showToast('Usuário atualizado!', 'success'); cancelarEdicaoUsuario(); carregarUsuarios(); registrarLog('Edição', 'Usuários', `Atualizou permissões do usuário ID: ${id}`); }
+            else { showToast('Usuário atualizado!', 'success'); cancelarEdicaoUsuario(); carregarUsuarios(); fecharPainel({ salvo: true }); registrarLog('Edição', 'Usuários', `Atualizou permissões do usuário ID: ${id}`); }
         }
 
         function editarUsuario(userStr) {
@@ -56,14 +56,14 @@
             document.getElementById('novo-user-admin').checked = meta.is_admin === true;
             togglePermissoes(document.getElementById('novo-user-admin'));
             const p = meta.permissoes || {};
-            const mods = ['dashboard', 'demandas', 'visitantes', 'veiculos', 'eventos', 'crachas', 'predial', 'limpeza', 'ar', 'ocorrencias'];
+            const mods = ['dashboard', 'demandas', 'visitantes', 'veiculos', 'eventos', 'crachas', 'predial', 'limpeza', 'ar', 'ocorrencias', 'projetos', 'contratos'];
             mods.forEach(m => {
                 if(document.getElementById(`perm-${m}-ver`)) document.getElementById(`perm-${m}-ver`).checked = p[m]?.ver === true;
                 if(document.getElementById(`perm-${m}-edit`)) document.getElementById(`perm-${m}-edit`).checked = p[m]?.editar === true;
                 if(document.getElementById(`perm-${m}-del`)) document.getElementById(`perm-${m}-del`).checked = p[m]?.excluir === true;
                 if(document.getElementById(`perm-${m}-exp`)) document.getElementById(`perm-${m}-exp`).checked = p[m]?.exportar === true;
             });
-            document.getElementById('usuarios').scrollIntoView({behavior: 'smooth'});
+            abrirPainel('usuarios');
         }
 
         function cancelarEdicaoUsuario() {
@@ -83,7 +83,7 @@
         }
 
         function montarPermissoesJSON() {
-            const mods = ['dashboard', 'demandas', 'visitantes', 'veiculos', 'eventos', 'crachas', 'predial', 'limpeza', 'ar', 'ocorrencias'];
+            const mods = ['dashboard', 'demandas', 'visitantes', 'veiculos', 'eventos', 'crachas', 'predial', 'limpeza', 'ar', 'ocorrencias', 'projetos', 'contratos'];
             let perms = {};
             mods.forEach(m => {
                 perms[m] = {
@@ -108,13 +108,14 @@
             if (!appUsers.length) { tbody.innerHTML = '<tr><td colspan="5" class="tabela-vazia">Nenhum usuário cadastrado.</td></tr>'; return; }
             const htmlRows = appUsers.map(u => {
                 const meta = u.usr_meta || {};
-                const tipo = meta.is_admin ? '<span class="badge bg-concluido">ADMIN</span>' : '<span class="badge bg-saiu">USUÁRIO</span>';
-                const lastLogin = u.usr_last_login ? new Date(u.usr_last_login).toLocaleString('pt-BR') : 'Nunca';
+                const tipo = meta.is_admin ? celPill('Admin', 'roxo') : celPill('Operador', 'neutro');
+                const lastLogin = u.usr_last_login ? celQuando(u.usr_last_login) + '/' + new Date(u.usr_last_login).getFullYear() : 'Nunca entrou';
                 const userStr = encodeURIComponent(JSON.stringify(u));
-                return `<tr><td><strong>${esc(meta.nome)}</strong></td><td>${esc(u.usr_email)}</td><td>${tipo}</td><td><span style="font-family:'JetBrains Mono', monospace; font-size:0.82rem;">${lastLogin}</span></td><td><button onclick="editarUsuario('${userStr}')" class="action-btn btn-edit" title="Editar" aria-label="Editar registro"><i class="fas fa-pen" aria-hidden="true"></i></button><button onclick="excluirUsuario('${u.usr_id}', '${escJs(u.usr_email)}')" class="action-btn btn-delete" title="Excluir" aria-label="Excluir registro"><i class="fas fa-trash" aria-hidden="true"></i></button></td></tr>`;
+                const perms = meta.permissoes || {};
+                const nMods = Object.keys(perms).filter(m => perms[m] && perms[m].ver === true).length;
+                return `<tr><td><div class="cel-pessoa"><span class="cel-avatar" aria-hidden="true">${celIniciais(meta.nome || u.usr_email)}</span>${celDuas('<b>' + esc(meta.nome || '-') + '</b>', esc(u.usr_email))}</div></td><td>${tipo}</td><td>${meta.is_admin ? 'Todos' : nMods === 1 ? '1 módulo' : nMods + ' módulos'}</td><td class="cel-tempo">${lastLogin}</td><td><button onclick="editarUsuario('${userStr}')" class="action-btn btn-edit" title="Editar" aria-label="Editar registro"><i class="fas fa-pen" aria-hidden="true"></i></button><button onclick="excluirUsuario('${u.usr_id}', '${escJs(u.usr_email)}')" class="action-btn btn-delete" title="Excluir" aria-label="Excluir registro"><i class="fas fa-trash" aria-hidden="true"></i></button></td></tr>`;
             }).join('');
             tbody.innerHTML = htmlRows;
-            rotularTabela('tabela-usuarios-app');
         }
 
         // Cache do dataURL do brasao -- evita recriar Image+Canvas a cada PDF gerado
@@ -193,12 +194,9 @@
                 return `<tr><td style="font-family:'JetBrains Mono',monospace;font-size:0.8rem;">${data}</td><td><strong>${esc(l.usuario)}</strong></td><td>${esc(l.secao)}</td><td class="${classAcao}">${esc(l.acao)}</td><td>${esc(l.detalhes)}</td></tr>`;
             }).join('');
             tbody.innerHTML = htmlRows;
-            rotularTabela('tabela-logs');
         }
 
         document.getElementById('date-display').innerText = new Date().toLocaleDateString('pt-BR', {weekday:'short', day:'2-digit', month:'short', year:'numeric'});
-        // A mesma data aparece no rodapé do menu recolhível (no celular ela não cabe no cabeçalho)
-        { const elDataMenu = document.getElementById('date-display-menu'); if (elDataMenu) elDataMenu.innerText = document.getElementById('date-display').innerText; }
         document.getElementById('demanda-data').value = DateUtils.getToInput().slice(0, 10);
         document.getElementById('demanda-hora').value = new Date().toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'});
         document.getElementById('evento-data').value = DateUtils.getToInput().slice(0, 10);
@@ -209,10 +207,6 @@
         window.switchTab = function(tabId) {
             fecharSidebarMobile();
             if (document.getElementById('visitantes').classList.contains('active')) { pararCamera(); }
-            // Trocou de aba → começa do topo. Sem isso a nova aba abria na altura em
-            // que a anterior estava rolada (no meio ou no fim da listagem).
-            const abaAnterior = document.querySelector('.section.active')?.id || '';
-            if (abaAnterior !== tabId) rolarParaTopo();
             document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
             document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
             document.getElementById(tabId).classList.add('active');

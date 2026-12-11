@@ -72,7 +72,7 @@
         // permissão "Exportar" de Frota/Veículos marcada.
         const _MODULO_PERMISSAO = { frota: 'veiculos' };
 
-        async function exportarExcel(tipo) {
+        async function exportarExcel(tipo, somente) {
             const moduloPerm = _MODULO_PERMISSAO[tipo] || tipo;
             if (!pode(moduloPerm, 'exportar')) { alert('Você não tem permissão para exportar estes dados.'); return; }
             await ensureXLSX(); // Carrega SheetJS sob demanda (~500KB)
@@ -86,6 +86,7 @@
             else if (tipo === 'eventos') { data = eventos; nomeArquivo = "Relatorio_Eventos.xlsx"; }
             else if (tipo === 'crachas') { data = crachas; nomeArquivo = "Relatorio_Crachas.xlsx"; }
             else if (tipo === 'ocorrencias') { data = ocorrencias; nomeArquivo = "Relatorio_Ocorrencias.xlsx"; }
+            if (Array.isArray(somente)) data = somente;   // seleção em lote: só os itens escolhidos
             if(data.length === 0) return alert("Não há dados para exportar.");
             if (['demandas', 'predial', 'ar', 'limpeza'].includes(tipo)) {
                 data = data.map(d => {
@@ -172,6 +173,7 @@
                         upd.data_fim = DateUtils.getNowDatabaseISO();
                     }
                 }
+                Object.assign(upd, await extrasDe(prefixo, itemAntigo));
                 const { error } = await sb.from('demandas').update(upd).eq('id', idEdicao);
                 if (error) { alert('Erro: ' + error.message); return; }
                 const nomeAba = prefixo === 'predial' ? 'Predial' : prefixo === 'ar' ? 'Ar Condicionado' : 'Limpeza';
@@ -179,10 +181,12 @@
                 syncSheets('demandas', 'upsert', { ...(itemAntigo || {}), ...upd, id: Number(idEdicao) });
                 cancelarEdicaoDemandaEspecifica(prefixo);
                 carregarDados();
+                fecharPainel({ salvo: true });
                 return;
             }
 
             const novaDemanda = { numero_os, titulo, setor, solicitante, contratada: contratadaFixa.toUpperCase(), prioridade, data: dataInput, hora: horaInput, status: 'Pendente', data_fim: null };
+            Object.assign(novaDemanda, await extrasDe(prefixo));
             const { data: insertData, error } = await sb.from('demandas').insert(novaDemanda).select().single();
             if(error) alert('Erro: ' + error.message);
             else {
@@ -195,6 +199,7 @@
                 document.getElementById(`${prefixo}-data`).value = brt.slice(0, 10);
                 document.getElementById(`${prefixo}-hora`).value = brt.slice(11, 16);
                 carregarDados();
+                fecharPainel({ salvo: true });
             }
         }
 
@@ -227,10 +232,11 @@
             if (btn) {
                 if (!btn.dataset.originalText) { btn.dataset.originalText = btn.innerText; btn.dataset.originalBg = btn.style.background; }
                 btn.innerText = 'Salvar Alterações';
-                btn.style.background = 'linear-gradient(135deg, var(--edit), #d97706)';
+                btn.style.background = 'linear-gradient(135deg, var(--edit), #C2410C)';
             }
             document.getElementById(`btn-cancel-${prefixo}`).style.display = 'inline-flex';
-            document.getElementById(prefixo).scrollIntoView({ behavior: 'smooth' });
+            preencherExtras(prefixo, d);
+            abrirPainel(prefixo);
         }
 
         // Mostra/esconde o campo de hora de encerramento conforme o status escolhido
@@ -325,6 +331,7 @@
                 // manter o data_fim antigo fazia a O.S. e a planilha exportada
                 // mostrarem data de encerramento em demanda ainda aberta.
                 // (É o mesmo comportamento já aplicado nas abas técnicas.)
+                Object.assign(novaDemanda, await extrasDe('demandas', itemAntigo));
                 const res = await sb.from('demandas').update(novaDemanda).eq('id', idEdicao); error = res.error;
                 // Log só depois de confirmar a gravação — registrar antes criava
                 // entrada de auditoria para edição que podia ter falhado.
@@ -334,10 +341,11 @@
                     syncSheets('demandas', 'upsert', { ...(itemAntigo || {}), ...novaDemanda, id: Number(idEdicao) });
                 }
             } else {
+                Object.assign(novaDemanda, await extrasDe('demandas'));
                 const res = await sb.from('demandas').insert(novaDemanda); error = res.error;
                 if(!error) { registrarLog('Criação', 'Demandas', `Nova O.S. Gerada`); syncSheets('demandas', 'insert', novaDemanda); }
             }
-            if(error) alert('Erro: ' + error.message); else { cancelarEdicaoDemanda(); carregarDados(); }
+            if(error) alert('Erro: ' + error.message); else { cancelarEdicaoDemanda(); carregarDados(); fecharPainel({ salvo: true }); }
         });
 
         window.editarDemanda = function(id, origem) {
@@ -356,7 +364,7 @@
             document.getElementById('demanda-data').value = d.data;
             document.getElementById('demanda-hora').value = d.hora || '00:00';
             document.getElementById('titulo-form-demanda').innerHTML = '<i class="fas fa-edit"></i> Editando O.S. ' + d.id;
-            const btn = document.getElementById('btn-submit-demanda'); btn.innerText = "Salvar"; btn.style.background = "linear-gradient(135deg, var(--edit), #d97706)";
+            const btn = document.getElementById('btn-submit-demanda'); btn.innerText = "Salvar"; btn.style.background = "linear-gradient(135deg, var(--edit), #C2410C)";
             document.getElementById('btn-cancel-demanda').style.display = "block";
             const selStatus = document.getElementById('demanda-status-edit'); selStatus.style.display = "block"; selStatus.value = d.status;
             // Encerramento: mostrar se Concluído e preencher com data_fim existente
@@ -366,7 +374,8 @@
                 wrapEnc.style.display = 'block';
                 inputFim.value = d.data_fim ? DateUtils.isoParaInputBRT(d.data_fim) : '';
             } else { wrapEnc.style.display = 'none'; inputFim.value = ''; }
-            document.getElementById('demandas').scrollIntoView({behavior: 'smooth'});
+            preencherExtras('demandas', d);
+            abrirPainel('demandas');
         }
 
         window.cancelarEdicaoDemanda = function() {

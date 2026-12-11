@@ -123,6 +123,9 @@
         function ensureChartReady() {
             if (!_chartReady && typeof Chart !== 'undefined' && typeof ChartDataLabels !== 'undefined') {
                 Chart.register(ChartDataLabels);
+                Chart.defaults.color = getComputedStyle(document.documentElement).getPropertyValue('--t-graf-texto').trim() || '#918AA6';
+                Chart.defaults.borderColor = 'rgba(145,138,166,0.18)';
+                Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
                 _chartReady = true;
             }
         }
@@ -168,13 +171,14 @@
         // Filtros e contadores continuam operando sobre a lista completa —
         // apenas o DOM é paginado.
         // ════════════════════════════════════════════════════════════════
-        const PAGE_SIZE = 50;
+        const PAGE_SIZE_PADRAO = 50;
+        const _pgTamanho = {};
         const _pgState     = {};   // tableId -> página atual
         const _pgFilterKey = {};   // tableId -> assinatura dos filtros (reseta página ao mudar)
         const _pgRerender  = {};   // tableId -> função que refaz a renderização
         const _TABELA_COLSPAN = {
-            'tabela-demandas': 6, 'tabela-predial': 6, 'tabela-ar': 6, 'tabela-limpeza': 6,
-            'tabela-visitantes': 6, 'tabela-veiculos': 8, 'tabela-eventos': 6,
+            'tabela-demandas': 11, 'tabela-predial': 10, 'tabela-ar': 10, 'tabela-limpeza': 10,
+            'tabela-visitantes': 6, 'tabela-veiculos': 8, 'tabela-eventos': 5,
             'tabela-crachas': 6, 'tabela-ocorrencias': 7
         };
 
@@ -188,7 +192,9 @@
         // opts: { tableId, items, rowFn, colspan, emptyMsg, filterKey, rerender }
         function renderPaginated(opts) {
             const { tableId, items, rowFn, colspan, emptyMsg, filterKey, rerender } = opts;
+            const PAGE_SIZE = opts.pageSize || PAGE_SIZE_PADRAO;   // as listas de demandas usam 15
             _pgRerender[tableId] = rerender;
+            _pgTamanho[tableId] = PAGE_SIZE;
             // Mudou o filtro/busca → volta à 1ª página.
             // Mudou só o conjunto de dados (CRUD/realtime) → mantém a página.
             if (_pgFilterKey[tableId] !== filterKey) {
@@ -215,40 +221,8 @@
             let html = '';
             for (let i = start; i < end; i++) html += rowFn(items[i]);
             tbody.innerHTML = html;
-            rotularTabela(tableId);
             _renderPager(tableId, page, totalPages, total, start, end);
         }
-
-        // ════════════════════════════════════════════════════════════════
-        // CARTÕES NO CELULAR — até 900px o CSS redesenha cada <tr> como um
-        // cartão (ver "Listagens em cartões" em styles.css). Para isso cada
-        // célula precisa saber o título da sua coluna (data-label) e o papel
-        // que tem no cartão (data-card: titulo | larga | acoes). Os dois são
-        // declarados UMA vez, no <th> da coluna (index.html), e copiados aqui
-        // para as células — assim os renderizadores de cada aba não mudam.
-        // ════════════════════════════════════════════════════════════════
-        const _colunasTabela = new WeakMap();
-        function rotularTabela(tabela) {
-            if (typeof tabela === 'string') tabela = document.getElementById(tabela);
-            if (!tabela || !tabela.tHead || !tabela.tHead.rows[0] || !tabela.tBodies[0]) return;
-            let colunas = _colunasTabela.get(tabela);
-            if (!colunas) {
-                colunas = Array.from(tabela.tHead.rows[0].cells, th => ({
-                    rotulo: th.textContent.trim(), papel: th.dataset.card || ''
-                }));
-                _colunasTabela.set(tabela, colunas);
-            }
-            for (const tr of tabela.tBodies[0].rows) {
-                // "Nenhum registro", skeleton e "Carregando…" usam uma célula com colspan
-                if (tr.cells.length !== colunas.length) continue;
-                for (let i = 0; i < colunas.length; i++) {
-                    const td = tr.cells[i];
-                    td.setAttribute('data-label', colunas[i].rotulo);
-                    if (colunas[i].papel) td.setAttribute('data-card', colunas[i].papel);
-                }
-            }
-        }
-        window.rotularTabela = rotularTabela;
 
         // Controles de navegação — criados dinamicamente após a .table-container
         function _pagerEl(tableId) {
@@ -264,19 +238,32 @@
             }
             return el;
         }
+        // Números das páginas: primeira, última e as vizinhas da atual, com "…" entre os saltos
+        function _numerosPagina(page, totalPages) {
+            const quero = new Set([1, totalPages, page - 1, page, page + 1]);
+            if (page <= 3) [2, 3, 4].forEach(n => quero.add(n));
+            if (page >= totalPages - 2) [totalPages - 3, totalPages - 2, totalPages - 1].forEach(n => quero.add(n));
+            const nums = [...quero].filter(n => n >= 1 && n <= totalPages).sort((a, b) => a - b);
+            const saida = [];
+            nums.forEach((n, i) => { if (i && n - nums[i - 1] > 1) saida.push('…'); saida.push(n); });
+            return saida;
+        }
         function _renderPager(tableId, page, totalPages, total, start, end) {
             const el = _pagerEl(tableId);
             if (!el) return;
-            if (total <= PAGE_SIZE) { el.innerHTML = ''; return; }
+            if (total <= (_pgTamanho[tableId] || PAGE_SIZE_PADRAO)) { el.innerHTML = ''; return; }
+            const numeros = _numerosPagina(page, totalPages).map(n => n === '…'
+                ? '<span class="pg-reticencias" aria-hidden="true">…</span>'
+                : `<button type="button" class="pg-btn pg-num${n === page ? ' atual' : ''}" ${n === page ? 'aria-current="page"' : ''} onclick="window.pgIr('${tableId}',${n})" aria-label="Página ${n}">${n}</button>`).join('');
             el.innerHTML = `
                 <span class="pagination-info">Exibindo <strong>${start + 1}–${end}</strong> de <strong>${total}</strong></span>
-                <div class="pagination-controls">
-                    <button class="pg-btn" ${page <= 1 ? 'disabled' : ''} onclick="window.pgIr('${tableId}',1)" title="Primeira página"><i class="fas fa-angles-left"></i></button>
-                    <button class="pg-btn" ${page <= 1 ? 'disabled' : ''} onclick="window.pgDelta('${tableId}',-1)" title="Anterior"><i class="fas fa-angle-left"></i></button>
-                    <span class="pagination-page">${page} / ${totalPages}</span>
-                    <button class="pg-btn" ${page >= totalPages ? 'disabled' : ''} onclick="window.pgDelta('${tableId}',1)" title="Próxima"><i class="fas fa-angle-right"></i></button>
-                    <button class="pg-btn" ${page >= totalPages ? 'disabled' : ''} onclick="window.pgIr('${tableId}',${totalPages})" title="Última página"><i class="fas fa-angles-right"></i></button>
-                </div>`;
+                <nav class="pagination-controls" aria-label="Páginas da lista">
+                    <button type="button" class="pg-btn" ${page <= 1 ? 'disabled' : ''} onclick="window.pgIr('${tableId}',1)" title="Primeira página" aria-label="Primeira página"><i class="fas fa-angles-left"></i></button>
+                    <button type="button" class="pg-btn" ${page <= 1 ? 'disabled' : ''} onclick="window.pgDelta('${tableId}',-1)" title="Página anterior" aria-label="Página anterior"><i class="fas fa-angle-left"></i></button>
+                    ${numeros}
+                    <button type="button" class="pg-btn" ${page >= totalPages ? 'disabled' : ''} onclick="window.pgDelta('${tableId}',1)" title="Próxima página" aria-label="Próxima página"><i class="fas fa-angle-right"></i></button>
+                    <button type="button" class="pg-btn" ${page >= totalPages ? 'disabled' : ''} onclick="window.pgIr('${tableId}',${totalPages})" title="Última página" aria-label="Última página"><i class="fas fa-angles-right"></i></button>
+                </nav>`;
         }
         window.pgIr = function(tableId, page) {
             _pgState[tableId] = page;
@@ -288,24 +275,11 @@
             if (_pgRerender[tableId]) _pgRerender[tableId]();
             _scrollTopoTabela(tableId);
         };
-        // Ao trocar de página, leva ao INÍCIO da listagem. Com block:'nearest' uma
-        // lista mais alta que a tela não se movia: quem tocava em "próxima" no fim
-        // da lista continuava no fim e precisava subir tudo à mão (pior no celular,
-        // onde 50 registros em cartões somam vários metros de rolagem).
         function _scrollTopoTabela(tableId) {
             const t = document.getElementById(tableId);
             if (!t) return;
             const c = t.closest('.table-container');
-            if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-
-        // Volta ao topo da tela (usado na troca de aba). No computador quem rola
-        // é o <main>; no celular/tablet é a própria página.
-        function rolarParaTopo() {
-            const m = document.querySelector('main');
-            if (m) m.scrollTop = 0;
-            try { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); }
-            catch (e) { window.scrollTo(0, 0); }
+            if (c) c.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
 
         // Skeleton loader — feedback visual durante o 1º carregamento
@@ -401,7 +375,7 @@
             return d.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
         }
 
-        let demandas = [], frota = [], visitantes = [], eventos = [], logs = [], appUsers = [], crachas = [], ocorrencias = [];
+        let demandas = [], frota = [], visitantes = [], eventos = [], logs = [], appUsers = [], crachas = [], ocorrencias = [], projetos = [], contratos = [], avaliacoes = [];
         let currentUserData = null;
         let streamGeral = null;
         let osPrintAtualId = null;
@@ -540,6 +514,7 @@
             'modal-saida-veiculo':    () => window.fecharModalSaida?.(),
             'modal-saida-visitante':  () => window.fecharModalSaidaVisitante?.(),
             'modal-concluir-demanda': () => window.fecharModalConcluir?.(),
+            'modal-datas-demanda':    () => window.fecharModalDatas?.(),
             'modal-import-demanda':   () => window.fecharModalImport?.(),
             'modal-import-generico':  () => window.fecharImportGenerico?.()
         };
@@ -553,34 +528,7 @@
                 fechar();
                 return;
             }
-            // Nenhum modal aberto: ESC fecha o menu lateral recolhível (celular/tablet)
-            fecharSidebarMobile();
         });
-
-        // ════════════════════════════════════════════════════════════════
-        // TRAVA DE ROLAGEM — no celular/tablet quem rola é a própria página.
-        // Com um modal aberto, arrastar o dedo sobre o fundo escurecido rolaria a
-        // tela de trás; a classe abaixo trava a página enquanto houver modal aberto.
-        // Os modais são abertos/fechados em vários pontos (style.display), então
-        // um único observador centraliza a regra em vez de repetir em cada função.
-        // ════════════════════════════════════════════════════════════════
-        (function () {
-            const modais = Array.from(document.querySelectorAll('.modal-overlay'));
-            if (!modais.length || typeof MutationObserver === 'undefined') return;
-            const atualizar = () => document.body.classList.toggle(
-                'modal-aberto', modais.some(m => m.style.display === 'flex'));
-            const obs = new MutationObserver(atualizar);
-            modais.forEach(m => obs.observe(m, { attributes: true, attributeFilter: ['style'] }));
-        })();
-
-        // A matriz de permissões (aba Usuários) é HTML estático: rotula uma vez.
-        document.addEventListener('DOMContentLoaded', () => {
-            rotularTabela(document.querySelector('.perm-table'));
-        });
-
-        // O app sempre reabre na primeira aba: não faz sentido o navegador restaurar
-        // a posição de rolagem da aba em que o usuário estava antes de recarregar.
-        try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
 
         window.checkEnter = function(e) { if(e.key === 'Enter') window.fazerLogin(); }
         window.toggleLoginPass = function() {
@@ -629,20 +577,15 @@
             _armarFailsafeSplash();
             // FIX: usa classe em vez de style inline para não quebrar o seletor CSS
             document.getElementById('app-content').classList.add('app-visible');
+            document.documentElement.classList.add('app-on'); // mostra a barra de atalhos do celular (sem depender de :has)
             document.getElementById('user-display').innerText = `Olá, ${userData.nome}`;
             document.getElementById('user-role-display').innerText = userData.isAdmin ? 'Administrador Geral' : 'Usuário Padrão';
             const initials = userData.nome.split(' ').map(n => n[0]).slice(0,2).join('').toUpperCase();
             document.getElementById('avatar-initials').innerText = initials;
-            // Mesma identificação no rodapé do menu recolhível: no celular o cabeçalho
-            // só tem espaço para as iniciais.
-            const preencher = (id, txt) => { const el = document.getElementById(id); if (el) el.innerText = txt; };
-            preencher('avatar-initials-menu', initials);
-            preencher('user-display-menu', userData.nome);
-            preencher('user-role-display-menu', userData.isAdmin ? 'Administrador Geral' : 'Usuário Padrão');
             carregarDados();
             iniciarRealtime();
 
-            const allTabs = ['dashboard', 'demandas', 'predial', 'limpeza', 'ar', 'visitantes', 'veiculos', 'eventos', 'auditoria', 'usuarios', 'crachas', 'ocorrencias'];
+            const allTabs = ['dashboard', 'demandas', 'predial', 'limpeza', 'ar', 'visitantes', 'veiculos', 'eventos', 'auditoria', 'usuarios', 'crachas', 'ocorrencias', 'projetos', 'contratos'];
             allTabs.forEach(t => document.getElementById('tab-' + t).classList.add('hidden-tab'));
 
             // Botão "Importar Planilha" (Demandas) — exclusivo de administradores
@@ -671,6 +614,8 @@
                 if (userData.perms.eventos?.ver) { document.getElementById('tab-eventos').classList.remove('hidden-tab'); if(!firstTab) firstTab='eventos'; }
                 if (userData.perms.crachas?.ver) { document.getElementById('tab-crachas').classList.remove('hidden-tab'); if(!firstTab) firstTab='crachas'; }
                 if (userData.perms.ocorrencias?.ver) { document.getElementById('tab-ocorrencias').classList.remove('hidden-tab'); if(!firstTab) firstTab='ocorrencias'; }
+                if (userData.perms.projetos?.ver) { document.getElementById('tab-projetos').classList.remove('hidden-tab'); if(!firstTab) firstTab='projetos'; }
+                if (userData.perms.contratos?.ver) { document.getElementById('tab-contratos').classList.remove('hidden-tab'); if(!firstTab) firstTab='contratos'; }
                 if(userData.perms.dashboard?.ver || userData.perms.demandas?.ver || userData.perms.visitantes?.ver) {
                     document.getElementById('tab-dashboard').classList.remove('hidden-tab');
                     if(!firstTab) firstTab = 'dashboard';
@@ -680,30 +625,12 @@
             aplicarEscopoDashboardUI();
         }
 
-        // Menu lateral recolhível (celular/tablet). Sem argumento alterna; com
-        // true/false força abrir/fechar. Mantém o botão do cabeçalho acessível
-        // (aria-expanded) em sincronia com o estado.
-        window.toggleSidebar = function(abrir) {
-            const aberto = typeof abrir === 'boolean'
-                ? document.body.classList.toggle('sidebar-open', abrir)
-                : document.body.classList.toggle('sidebar-open');
-            const btn = document.getElementById('mobile-menu-btn');
-            if (btn) {
-                btn.setAttribute('aria-expanded', aberto ? 'true' : 'false');
-                btn.setAttribute('aria-label', aberto ? 'Fechar menu' : 'Abrir menu');
-            }
+        window.toggleSidebar = function() {
+            document.body.classList.toggle('sidebar-open');
         }
         function fecharSidebarMobile() {
-            if (document.body.classList.contains('sidebar-open')) window.toggleSidebar(false);
+            if (window.innerWidth <= 900) { document.body.classList.remove('sidebar-open'); }
         }
-        // Girou o aparelho / alargou a janela para o layout de computador com o
-        // menu aberto: fecha, senão a página continuaria travada (overflow:hidden).
-        try {
-            const mqDesktop = window.matchMedia('(min-width: 901px)');
-            const aoMudar = (e) => { if (e.matches) fecharSidebarMobile(); };
-            if (mqDesktop.addEventListener) mqDesktop.addEventListener('change', aoMudar);
-            else if (mqDesktop.addListener) mqDesktop.addListener(aoMudar);
-        } catch (e) {}
 
         function togglePermissoes(checkbox) {
             const container = document.getElementById('container-permissoes');
