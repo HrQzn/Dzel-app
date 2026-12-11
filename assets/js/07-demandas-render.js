@@ -144,7 +144,8 @@
         const _ROTULO_CAMPO = { status: 'Status', prioridade: 'Prioridade', unidade: 'Unidade', contratada: 'Categoria' };
         function _listaSuspensa(d, origem, campo, atual, opcoes, cls, extra = '') {
             const lista = opcoes.some(([v]) => v === atual) || !atual ? opcoes : [[atual, atual], ...opcoes];
-            return `<span class="g-drop ${cls}"${extra}><select class="g-sel" data-id="${d.id}" data-origem="${origem || ''}" data-campo="${campo}" aria-label="${_ROTULO_CAMPO[campo]} da demanda ${d.id}">`
+            const rot = (lista.find(([v]) => v === atual) || [null, 'Definir'])[1];
+            return `<span class="g-drop ${cls}"${extra}><span class="g-rot${atual ? '' : ' vazio'}">${esc(rot)}</span><select class="g-sel" data-id="${d.id}" data-origem="${origem || ''}" data-campo="${campo}" aria-label="${_ROTULO_CAMPO[campo]} da demanda ${d.id}">`
                 + (atual ? '' : '<option value="" selected disabled>Definir</option>')
                 + lista.map(([v, r]) => `<option value="${esc(v)}"${v === atual ? ' selected' : ''}>${esc(r)}</option>`).join('')
                 + `</select></span>`;
@@ -168,7 +169,7 @@
             return `<tr class="${marcada ? 'linha-sel' : ''}">`
                 + `<td class="col-sel"><input type="checkbox" class="sel-linha" data-id="${d.id}" ${marcada ? 'checked' : ''} aria-label="Selecionar a demanda ${d.id}"></td>`
                 + `<td class="col-num">#${d.id}</td>`
-                + `<td class="col-dem"><div class="dem"><span class="dem-titulo" title="${esc(d.titulo)}">${esc(d.titulo)}${d.foto_path ? '<i class="fas fa-camera cel-icone" title="Tem foto" aria-label="Tem foto"></i>' : ''}${typeof unidadeDe === 'function' && unidadeDe(d) !== 'Sede' ? `<span class="dem-unidade">${esc(unidadeDe(d))}</span>` : ''}</span>${d.setor ? `<span class="dem-local" title="${esc(d.setor)}">${esc(d.setor)}</span>` : ''}</div>${sub ? `<small class="dem-sub">${sub}</small>` : ''}</td>`
+                + `<td class="col-dem"><div class="dem"><span class="dem-num">#${d.id}</span><span class="dem-titulo" title="${esc(d.titulo)}">${esc(d.titulo)}${d.foto_path ? '<i class="fas fa-camera cel-icone" title="Tem foto" aria-label="Tem foto"></i>' : ''}${typeof unidadeDe === 'function' && unidadeDe(d) !== 'Sede' ? `<span class="dem-unidade">${esc(unidadeDe(d))}</span>` : ''}</span>${d.setor ? `<span class="dem-local" title="${esc(d.setor)}">${esc(d.setor)}</span>` : ''}</div>${sub ? `<small class="dem-sub">${sub}</small>` : ''}</td>`
                 + `<td class="col-st${editar ? ' editavel' : ''}">${_celulaStatus(d.status)}${ed('status', _listaSuspensa(d, origem, 'status', d.status, _OPC_STATUS, clsSt))}</td>`
                 + `<td class="col-pri${editar ? ' editavel' : ''}">${_celulaPrioridade(d.prioridade)}${ed('prioridade', _listaSuspensa(d, origem, 'prioridade', d.prioridade || '', _OPC_PRIORIDADE, _CLASSE_PRIORIDADE[d.prioridade] || ''))}</td>`
                 + `<td class="col-uni${editar ? ' editavel' : ''}">${un ? `<span class="chip">${esc(un)}</span>` : ''}${ed('unidade', _listaSuspensa(d, origem, 'unidade', un, _OPC_UNIDADE, ''))}</td>`
@@ -583,10 +584,16 @@
                 upd = { status: valor, data_inicio_atendimento: d.data_inicio_atendimento || (valor === 'Pendente' ? null : agora), data_fim: null };
                 if (valor === 'Concluído') upd.data_fim = agora;
             }
+            const caixa = sel.closest('.g-drop'), rotulo = caixa && caixa.querySelector('.g-rot');
+            const rotAntes = rotulo ? rotulo.textContent : '';
+            if (rotulo) { rotulo.textContent = sel.options[sel.selectedIndex].text; rotulo.classList.remove('vazio'); }
+            if (caixa) caixa.classList.add('salvando');
             sel.disabled = true;
             const { error } = await sb.from('demandas').update(upd).eq('id', d.id);
             if (error) {
                 sel.value = antes || ''; sel.disabled = false;
+                if (rotulo) rotulo.textContent = rotAntes;
+                if (caixa) caixa.classList.remove('salvando');
                 showToast('Não foi possível salvar: ' + error.message, 'error', 5000);
                 return;
             }

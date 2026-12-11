@@ -332,25 +332,25 @@ html.densidade-confortavel .dem-sub { display: block; }
     .lista-rotulo { display: none; }
     #app-content .lista-ferramentas .btn-excel { width: auto; flex: none; padding: 0 12px; }
     .lista-card .table-container { margin: 0; width: 100%; }
-    #app-content .tabela-refinada, #app-content .tabela-refinada tbody { display: block; min-width: 0; }
-    .tabela-refinada thead { display: none; }
-    #app-content .tabela-refinada tbody tr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 12px 2px; border-bottom: 1px solid var(--t-linha); }
-    #app-content .tabela-refinada td { display: block; width: auto; height: auto; padding: 0; border: 0; background: transparent; }
-    #app-content .tabela-refinada tr.linha-sel { background: var(--t-sel); }
-    #app-content .tabela-refinada tr:hover td, #app-content .tabela-refinada tr.linha-sel td { background: transparent; }
-    #app-content .tabela-refinada td.col-sel, #app-content .tabela-refinada td.col-data { display: none; }
-    .tabela-refinada td.col-dem { order: 1; flex: 1 1 calc(100% - 58px); max-width: none; }
-    .tabela-refinada td.col-mais { order: 2; flex: 0 0 30px; }
-    .tabela-refinada td.col-num { order: 3; }
-    .tabela-refinada td.col-st { order: 4; }
-    .tabela-refinada td.col-pri { order: 5; }
-    .tabela-refinada td.col-sla { order: 6; }
-    .tabela-refinada td.col-serv { order: 7; }
-    .tabela-refinada td.col-ini { order: 8; }
-    .tabela-refinada td.col-fim { order: 9; }
-    #app-content .tabela-refinada td.sem-data { display: none; }
-    .tabela-refinada td.col-ini::before { content: 'Início '; color: var(--t-texto-4); }
-    .tabela-refinada td.col-fim::before { content: 'Conclusão '; color: var(--t-texto-4); }
+    #app-content .tabela-refinada:not(.grade-planilha), #app-content .tabela-refinada:not(.grade-planilha) tbody { display: block; min-width: 0; }
+    .tabela-refinada:not(.grade-planilha) thead { display: none; }
+    #app-content .tabela-refinada:not(.grade-planilha) tbody tr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 12px 2px; border-bottom: 1px solid var(--t-linha); }
+    #app-content .tabela-refinada:not(.grade-planilha) td { display: block; width: auto; height: auto; padding: 0; border: 0; background: transparent; }
+    #app-content .tabela-refinada:not(.grade-planilha) tr.linha-sel { background: var(--t-sel); }
+    #app-content .tabela-refinada:not(.grade-planilha) tr:hover td, #app-content .tabela-refinada:not(.grade-planilha) tr.linha-sel td { background: transparent; }
+    #app-content .tabela-refinada:not(.grade-planilha) td.col-sel, #app-content .tabela-refinada:not(.grade-planilha) td.col-data { display: none; }
+    .tabela-refinada:not(.grade-planilha) td.col-dem { order: 1; flex: 1 1 calc(100% - 58px); max-width: none; }
+    .tabela-refinada:not(.grade-planilha) td.col-mais { order: 2; flex: 0 0 30px; }
+    .tabela-refinada:not(.grade-planilha) td.col-num { order: 3; }
+    .tabela-refinada:not(.grade-planilha) td.col-st { order: 4; }
+    .tabela-refinada:not(.grade-planilha) td.col-pri { order: 5; }
+    .tabela-refinada:not(.grade-planilha) td.col-sla { order: 6; }
+    .tabela-refinada:not(.grade-planilha) td.col-serv { order: 7; }
+    .tabela-refinada:not(.grade-planilha) td.col-ini { order: 8; }
+    .tabela-refinada:not(.grade-planilha) td.col-fim { order: 9; }
+    #app-content .tabela-refinada:not(.grade-planilha) td.sem-data { display: none; }
+    .tabela-refinada:not(.grade-planilha) td.col-ini::before { content: 'Início '; color: var(--t-texto-4); }
+    .tabela-refinada:not(.grade-planilha) td.col-fim::before { content: 'Conclusão '; color: var(--t-texto-4); }
     .dem { flex-wrap: wrap; row-gap: 6px; }
     .dem-titulo { white-space: normal; }
 }
