@@ -171,7 +171,8 @@
         // Filtros e contadores continuam operando sobre a lista completa —
         // apenas o DOM é paginado.
         // ════════════════════════════════════════════════════════════════
-        const PAGE_SIZE = 50;
+        const PAGE_SIZE_PADRAO = 50;
+        const _pgTamanho = {};
         const _pgState     = {};   // tableId -> página atual
         const _pgFilterKey = {};   // tableId -> assinatura dos filtros (reseta página ao mudar)
         const _pgRerender  = {};   // tableId -> função que refaz a renderização
@@ -191,7 +192,9 @@
         // opts: { tableId, items, rowFn, colspan, emptyMsg, filterKey, rerender }
         function renderPaginated(opts) {
             const { tableId, items, rowFn, colspan, emptyMsg, filterKey, rerender } = opts;
+            const PAGE_SIZE = opts.pageSize || PAGE_SIZE_PADRAO;   // as listas de demandas usam 15
             _pgRerender[tableId] = rerender;
+            _pgTamanho[tableId] = PAGE_SIZE;
             // Mudou o filtro/busca → volta à 1ª página.
             // Mudou só o conjunto de dados (CRUD/realtime) → mantém a página.
             if (_pgFilterKey[tableId] !== filterKey) {
@@ -235,19 +238,32 @@
             }
             return el;
         }
+        // Números das páginas: primeira, última e as vizinhas da atual, com "…" entre os saltos
+        function _numerosPagina(page, totalPages) {
+            const quero = new Set([1, totalPages, page - 1, page, page + 1]);
+            if (page <= 3) [2, 3, 4].forEach(n => quero.add(n));
+            if (page >= totalPages - 2) [totalPages - 3, totalPages - 2, totalPages - 1].forEach(n => quero.add(n));
+            const nums = [...quero].filter(n => n >= 1 && n <= totalPages).sort((a, b) => a - b);
+            const saida = [];
+            nums.forEach((n, i) => { if (i && n - nums[i - 1] > 1) saida.push('…'); saida.push(n); });
+            return saida;
+        }
         function _renderPager(tableId, page, totalPages, total, start, end) {
             const el = _pagerEl(tableId);
             if (!el) return;
-            if (total <= PAGE_SIZE) { el.innerHTML = ''; return; }
+            if (total <= (_pgTamanho[tableId] || PAGE_SIZE_PADRAO)) { el.innerHTML = ''; return; }
+            const numeros = _numerosPagina(page, totalPages).map(n => n === '…'
+                ? '<span class="pg-reticencias" aria-hidden="true">…</span>'
+                : `<button type="button" class="pg-btn pg-num${n === page ? ' atual' : ''}" ${n === page ? 'aria-current="page"' : ''} onclick="window.pgIr('${tableId}',${n})" aria-label="Página ${n}">${n}</button>`).join('');
             el.innerHTML = `
                 <span class="pagination-info">Exibindo <strong>${start + 1}–${end}</strong> de <strong>${total}</strong></span>
-                <div class="pagination-controls">
-                    <button class="pg-btn" ${page <= 1 ? 'disabled' : ''} onclick="window.pgIr('${tableId}',1)" title="Primeira página"><i class="fas fa-angles-left"></i></button>
-                    <button class="pg-btn" ${page <= 1 ? 'disabled' : ''} onclick="window.pgDelta('${tableId}',-1)" title="Anterior"><i class="fas fa-angle-left"></i></button>
-                    <span class="pagination-page">${page} / ${totalPages}</span>
-                    <button class="pg-btn" ${page >= totalPages ? 'disabled' : ''} onclick="window.pgDelta('${tableId}',1)" title="Próxima"><i class="fas fa-angle-right"></i></button>
-                    <button class="pg-btn" ${page >= totalPages ? 'disabled' : ''} onclick="window.pgIr('${tableId}',${totalPages})" title="Última página"><i class="fas fa-angles-right"></i></button>
-                </div>`;
+                <nav class="pagination-controls" aria-label="Páginas da lista">
+                    <button type="button" class="pg-btn" ${page <= 1 ? 'disabled' : ''} onclick="window.pgIr('${tableId}',1)" title="Primeira página" aria-label="Primeira página"><i class="fas fa-angles-left"></i></button>
+                    <button type="button" class="pg-btn" ${page <= 1 ? 'disabled' : ''} onclick="window.pgDelta('${tableId}',-1)" title="Página anterior" aria-label="Página anterior"><i class="fas fa-angle-left"></i></button>
+                    ${numeros}
+                    <button type="button" class="pg-btn" ${page >= totalPages ? 'disabled' : ''} onclick="window.pgDelta('${tableId}',1)" title="Próxima página" aria-label="Próxima página"><i class="fas fa-angle-right"></i></button>
+                    <button type="button" class="pg-btn" ${page >= totalPages ? 'disabled' : ''} onclick="window.pgIr('${tableId}',${totalPages})" title="Última página" aria-label="Última página"><i class="fas fa-angles-right"></i></button>
+                </nav>`;
         }
         window.pgIr = function(tableId, page) {
             _pgState[tableId] = page;

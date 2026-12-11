@@ -97,10 +97,57 @@
             if (!local) {
                 return `<td class="${cls} sem-data">${editar ? `<button type="button" class="btn-data vazio" ${dados} aria-label="Definir ${campo === 'ini' ? 'o início' : 'a conclusão'} da demanda ${d.id}">definir</button>` : ''}</td>`;
             }
-            const completo = _diaCompletoLocal(local), curto = _diaCurto(local.slice(0, 10));
+            const completo = _diaCompletoLocal(local), curto = _dataBR(local.slice(0, 10));
             return `<td class="${cls}">` + (editar
                 ? `<button type="button" class="btn-data" ${dados} title="${nome}: ${completo}. Clique para alterar" aria-label="${nome} em ${completo}. Alterar as datas da demanda ${d.id}">${curto}</button>`
                 : `<span title="${nome}: ${completo}">${curto}</span>`) + `</td>`;
+        }
+
+        // ── Formato de planilha (computador): prazo do SLA, dias úteis e situação do prazo ──
+        const _dataBR = ymd => ymd ? `${ymd.slice(8, 10)}/${ymd.slice(5, 7)}/${ymd.slice(0, 4)}` : '';
+        const _dmY = dt => `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}/${dt.getFullYear()}`;
+        // Abertura + meta do SLA, contando só de segunda a sexta (mesma regra de horasUteis)
+        function _prazoSLA(d) {
+            const ini = _parseAbertura(d); if (!ini) return null;
+            let resta = metaSLA(d) * 3600000, cur = new Date(ini);
+            for (let i = 0; i < 400 && resta > 0; i++) {
+                const meia = new Date(cur); meia.setHours(24, 0, 0, 0);
+                const dow = cur.getDay();
+                if (dow !== 0 && dow !== 6) { const seg = meia - cur; if (seg >= resta) return new Date(cur.getTime() + resta); resta -= seg; }
+                cur = meia;
+            }
+            return cur;
+        }
+        function _situacaoPrazo(d) {
+            const meta = metaSLA(d);
+            if (d.status === 'Concluído') {
+                const t = tempoResolucao(d);
+                if (t == null) return { cls: 'neutra', txt: 'Concluída' };
+                return t <= meta ? { cls: 'ok', txt: 'Concluída no prazo' } : { cls: 'fora', txt: 'Concluída fora do prazo' };
+            }
+            const idade = idadeAberta(d);
+            if (idade == null) return { cls: 'neutra', txt: 'Sem data' };
+            return idade > meta ? { cls: 'atrasada', txt: 'Atrasada' } : { cls: 'prazo', txt: 'No prazo' };
+        }
+        function _diasUteis(d) {
+            const h = d.status === 'Concluído' ? tempoResolucao(d) : idadeAberta(d);
+            return h == null ? '' : String(Math.floor(h / 24));
+        }
+
+        // ── Etiquetas com lista suspensa (computador): status, prioridade, unidade e categoria ──
+        const _OPC_STATUS = [['Pendente', 'Pendente'], ['Em Andamento', 'Em andamento'], ['Concluído', 'Concluído']];
+        const _OPC_PRIORIDADE = [['Alta', 'Alta'], ['Média', 'Média'], ['Baixa', 'Baixa']];
+        const _OPC_UNIDADE = ['Sede', 'Arouche', 'Armênia', 'EFAPE'].map(u => [u, u]);
+        const _OPC_CATEGORIA = [['MANUTENÇÃO PREDIAL', 'Predial'], ['AR CONDICIONADO', 'Ar condicionado'], ['LIMPEZA', 'Limpeza'], ['TELEFONIA', 'Telefonia'],
+            ['ELEVADORES', 'Elevadores'], ['VIGILÂNCIA', 'Vigilância'], ['COPA', 'Copa'], ['SUPORTE TI', 'Suporte TI'], ['BOMBEIRO', 'Bombeiro'],
+            ['PURIFICADOR DE ÁGUA', 'Purificador de água'], ['EQUIPE INTERNA', 'Equipe interna']];
+        const _ROTULO_CAMPO = { status: 'Status', prioridade: 'Prioridade', unidade: 'Unidade', contratada: 'Categoria' };
+        function _listaSuspensa(d, origem, campo, atual, opcoes, cls, extra = '') {
+            const lista = opcoes.some(([v]) => v === atual) || !atual ? opcoes : [[atual, atual], ...opcoes];
+            return `<span class="g-drop ${cls}"${extra}><select class="g-sel" data-id="${d.id}" data-origem="${origem || ''}" data-campo="${campo}" aria-label="${_ROTULO_CAMPO[campo]} da demanda ${d.id}">`
+                + (atual ? '' : '<option value="" selected disabled>Definir</option>')
+                + lista.map(([v, r]) => `<option value="${esc(v)}"${v === atual ? ' selected' : ''}>${esc(r)}</option>`).join('')
+                + `</select></span>`;
         }
 
         // origem: undefined na aba Demandas; 'predial' | 'ar' | 'limpeza' nas abas técnicas
@@ -109,21 +156,35 @@
             const cat = getCategoriaCached(d);
             const serv = _SERVICOS[cat] || _SERVICOS.OUTROS;
             const nomeServ = (cat === 'OUTROS' && d.contratada) ? d.contratada : serv[0];
-            const aberta = _diaCurto(d.data);
             const sub = [d.solicitante, d.numero_os ? 'O.S. ' + d.numero_os : ''].filter(Boolean).map(esc).join(', ');
-            const colServico = origem ? '' : `<td class="col-serv"><span class="serv"><i class="serv-${serv[1]}" aria-hidden="true"></i>${esc(nomeServ)}</span></td>`;
+            const un = typeof unidadeDe === 'function' ? unidadeDe(d) : (d.unidade || '');
+            const editar = pode(origem || 'demandas', 'editar');
+            const clsSt = d.status === 'Pendente' ? 'st-pendente' : (d.status === 'Em Andamento' ? 'st-andamento' : 'st-concluido');
+            const ed = (campo, html) => editar ? html : '';
+            const colServico = origem ? '' : `<td class="col-serv${editar ? ' editavel' : ''}"><span class="serv"><i class="serv-${serv[1]}" aria-hidden="true"></i>${esc(nomeServ)}</span>`
+                + ed('contratada', _listaSuspensa(d, origem, 'contratada', (d.contratada || '').toUpperCase(), _OPC_CATEGORIA, 'g-serv', ` style="--g-ponto: var(--t-serv-${serv[1]})"`)) + `</td>`;
+            const prazo = _prazoSLA(d), situ = _situacaoPrazo(d);
+            const prazoTxt = prazo ? _dmY(new Date(prazo.getTime() - 60000)) : '';
             return `<tr class="${marcada ? 'linha-sel' : ''}">`
                 + `<td class="col-sel"><input type="checkbox" class="sel-linha" data-id="${d.id}" ${marcada ? 'checked' : ''} aria-label="Selecionar a demanda ${d.id}"></td>`
                 + `<td class="col-num">#${d.id}</td>`
                 + `<td class="col-dem"><div class="dem"><span class="dem-titulo" title="${esc(d.titulo)}">${esc(d.titulo)}${d.foto_path ? '<i class="fas fa-camera cel-icone" title="Tem foto" aria-label="Tem foto"></i>' : ''}${typeof unidadeDe === 'function' && unidadeDe(d) !== 'Sede' ? `<span class="dem-unidade">${esc(unidadeDe(d))}</span>` : ''}</span>${d.setor ? `<span class="dem-local" title="${esc(d.setor)}">${esc(d.setor)}</span>` : ''}</div>${sub ? `<small class="dem-sub">${sub}</small>` : ''}</td>`
+                + `<td class="col-st${editar ? ' editavel' : ''}">${_celulaStatus(d.status)}${ed('status', _listaSuspensa(d, origem, 'status', d.status, _OPC_STATUS, clsSt))}</td>`
+                + `<td class="col-pri${editar ? ' editavel' : ''}">${_celulaPrioridade(d.prioridade)}${ed('prioridade', _listaSuspensa(d, origem, 'prioridade', d.prioridade || '', _OPC_PRIORIDADE, _CLASSE_PRIORIDADE[d.prioridade] || ''))}</td>`
+                + `<td class="col-uni${editar ? ' editavel' : ''}">${un ? `<span class="chip">${esc(un)}</span>` : ''}${ed('unidade', _listaSuspensa(d, origem, 'unidade', un, _OPC_UNIDADE, ''))}</td>`
+                + `<td class="col-local"><span class="g-2l" title="${esc(d.setor || '')}">${esc(d.setor || '')}</span></td>`
                 + colServico
-                + `<td class="col-pri">${_celulaPrioridade(d.prioridade)}</td>`
-                + `<td class="col-sla">${_celulaSLA(d)}</td>`
-                + `<td class="col-data" title="Aberta em ${formatarData(d.data)}${d.hora ? ' às ' + esc(String(d.hora).slice(0, 5)) : ''}">${aberta}</td>`
+                + `<td class="col-data" title="Aberta em ${formatarData(d.data)}${d.hora ? ' às ' + esc(String(d.hora).slice(0, 5)) : ''}">${_dataBR(d.data)}</td>`
+                + `<td class="col-prazo${situ.cls === 'atrasada' ? ' vencido' : ''}" title="Prazo do SLA para prioridade ${esc(d.prioridade || 'não definida')}">${prazoTxt}</td>`
                 + _celulaData(d, origem, 'ini')
                 + _celulaData(d, origem, 'fim')
-                + `<td class="col-st">${_celulaStatus(d.status)}</td>`
+                + `<td class="col-dias">${_diasUteis(d)}</td>`
+                + `<td class="col-situacao ${situ.cls}">${situ.txt}</td>`
+                + `<td class="col-solic" title="${esc(d.solicitante || '')}">${esc(d.solicitante || '')}</td>`
+                + `<td class="col-os">${esc(d.numero_os || '')}</td>`
+                + `<td class="col-obs"><span class="g-2l" title="${esc(d.observacoes || '')}">${esc(d.observacoes || '')}</span></td>`
                 + `<td class="col-mais"><button type="button" class="btn-mais" data-id="${d.id}" data-origem="${origem || ''}" aria-haspopup="menu" aria-expanded="false" aria-label="Mais ações para a demanda ${d.id}" title="Mais ações"><i class="fas fa-ellipsis" aria-hidden="true"></i></button></td>`
+                + `<td class="col-sla">${_celulaSLA(d)}</td>`
                 + `<td class="col-cel-acoes">${_celulaAcoesCelular(d, origem)}</td>`
                 + `</tr>`;
         }
@@ -137,6 +198,12 @@
                 || ((_PESO_PRIORIDADE[a.prioridade] ?? 3) - (_PESO_PRIORIDADE[b.prioridade] ?? 3))
                 || (_atraso(b) - _atraso(a)) || porId(a, b));
         }
+
+        // Linhas por página: 10 no computador (a lista cabe na primeira tela), 15 no celular
+        const _mqCelular = window.matchMedia('(max-width: 900px)');
+        const _linhasPorPagina = () => _mqCelular.matches ? 15 : 10;
+        const _aoTrocarTela = () => { window.renderizarApenasDemandas?.(); window.renderizarAbasEspecificas?.(); };
+        if (_mqCelular.addEventListener) _mqCelular.addEventListener('change', _aoTrocarTela); else if (_mqCelular.addListener) _mqCelular.addListener(_aoTrocarTela);
 
         // Desenha abas, lista e barra de seleção. o: { chave, sufixo, base, origem, tableId, colspan, emptyMsg, filterKey, rerender }
         function _desenharLista(o) {
@@ -158,7 +225,7 @@
             const ordem = _valor('ordem-' + o.sufixo) || 'prioridade';
             _ordenar(lista, ordem);
             renderPaginated({ tableId: o.tableId, items: lista, rowFn: d => criarLinhaDemanda(d, o.origem), colspan: o.colspan,
-                emptyMsg: o.emptyMsg, filterKey: o.filterKey + '|' + visao.id + '|' + ordem, rerender: o.rerender });
+                emptyMsg: o.emptyMsg, filterKey: o.filterKey + '|' + visao.id + '|' + ordem, rerender: o.rerender, pageSize: _linhasPorPagina() });
             _sincronizarSelecao(o.chave);
         }
 
@@ -189,7 +256,7 @@
             document.getElementById('dash-demanda-concluido').innerText = cConc;
             // Contadores sempre atualizados; a lista só é redesenhada com a aba visível.
             if (!secaoVisivel('demandas')) return;
-            _desenharLista({ chave: 'demandas', sufixo: 'demanda', base, origem: undefined, tableId: 'tabela-demandas', colspan: 11,
+            _desenharLista({ chave: 'demandas', sufixo: 'demanda', base, origem: undefined, tableId: 'tabela-demandas', colspan: 18,
                 emptyMsg: 'Nenhuma demanda encontrada.', filterKey: [mes, dia, status, texto, serv, prio].join('|'), rerender: window.renderizarApenasDemandas });
         }
 
@@ -219,7 +286,7 @@
                 document.getElementById(`dash-${prefixo}-concluido`).innerText = cConc;
                 // Só redesenha a lista da aba visível (desempenho)
                 if (secaoVisivel(prefixo)) {
-                    _desenharLista({ chave: prefixo, sufixo: prefixo, base, origem: prefixo, tableId: `tabela-${prefixo}`, colspan: 10,
+                    _desenharLista({ chave: prefixo, sufixo: prefixo, base, origem: prefixo, tableId: `tabela-${prefixo}`, colspan: 17,
                         emptyMsg: 'Nenhum registro.', filterKey: [mes, dia, busca, status, prio].join('|'), rerender: window.renderizarAbasEspecificas });
                 }
             }
@@ -496,6 +563,45 @@
             const alvo = e.target;
             if (alvo === document || alvo === document.documentElement || (alvo.contains && alvo.contains(_menuAberto.botao))) _fecharMenuLinha();
         }, true);
+
+        // Mudança feita pela lista suspensa: grava só o campo, com as mesmas regras de datas do formulário
+        async function _alterarPelaLista(sel) {
+            const id = sel.dataset.id, campo = sel.dataset.campo, origem = sel.dataset.origem || '';
+            const d = demandas.find(x => String(x.id) === String(id)); if (!d) return;
+            const valor = sel.value;
+            const antes = campo === 'unidade' ? (typeof unidadeDe === 'function' ? unidadeDe(d) : d.unidade) : d[campo];
+            if (!valor || valor === antes) return;
+            // Nas abas técnicas, concluir pede a data e a hora do encerramento, como o botão Concluir
+            if (campo === 'status' && valor === 'Concluído' && ['predial', 'ar', 'limpeza'].includes(origem)) {
+                sel.value = d.status;
+                abrirModalConcluir(id);
+                return;
+            }
+            let upd = { [campo]: valor };
+            if (campo === 'status') {
+                const agora = DateUtils.getNowDatabaseISO();
+                upd = { status: valor, data_inicio_atendimento: d.data_inicio_atendimento || (valor === 'Pendente' ? null : agora), data_fim: null };
+                if (valor === 'Concluído') upd.data_fim = agora;
+            }
+            sel.disabled = true;
+            const { error } = await sb.from('demandas').update(upd).eq('id', d.id);
+            if (error) {
+                sel.value = antes || ''; sel.disabled = false;
+                showToast('Não foi possível salvar: ' + error.message, 'error', 5000);
+                return;
+            }
+            syncSheets('demandas', 'upsert', { ...d, ...upd });
+            const modulo = origem === 'predial' ? 'Predial' : origem === 'ar' ? 'Ar Condicionado' : origem === 'limpeza' ? 'Limpeza' : 'Demandas';
+            const exibir = v => (campo === 'status' && v === 'Em Andamento') ? 'Em andamento' : (v || 'vazio');
+            registrarLog('Edição', modulo, `${_ROTULO_CAMPO[campo]} da demanda ID ${d.id}: ${exibir(antes)} para ${exibir(valor)}`);
+            Object.assign(d, upd);
+            showToast(`${_ROTULO_CAMPO[campo]} da demanda #${d.id} ${campo === 'status' ? 'alterado' : 'alterada'} para ${exibir(sel.options[sel.selectedIndex].text)}.`, 'success');
+            carregarDados();
+        }
+        document.addEventListener('change', (e) => {
+            const sel = e.target.closest && e.target.closest('select.g-sel');
+            if (sel) _alterarPelaLista(sel);
+        });
 
         window.avancarStatus = async function(id, origem) {
             const item = demandas.find(d => d.id == id); if(!item) return;
