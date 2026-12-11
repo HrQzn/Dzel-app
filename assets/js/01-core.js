@@ -221,7 +221,58 @@
             let html = '';
             for (let i = start; i < end; i++) html += rowFn(items[i]);
             tbody.innerHTML = html;
+            rotularTabela(tableId);
             _renderPager(tableId, page, totalPages, total, start, end);
+        }
+
+        // ════════════════════════════════════════════════════════════════
+        // LISTAS EM CARTÕES NO CELULAR — até 900px o CSS (telas.css) redesenha
+        // cada linha das tabelas marcadas com .tabela-cartoes como um cartão.
+        // Cada célula precisa do título da sua coluna (data-label) e do papel
+        // no cartão (data-card); os dois vêm do <th> e são copiados aqui, então
+        // os renderizadores de cada aba não mudam.
+        // ════════════════════════════════════════════════════════════════
+        const _colunasTabela = new WeakMap();
+        function rotularTabela(tabela) {
+            if (typeof tabela === 'string') tabela = document.getElementById(tabela);
+            if (!tabela || !tabela.classList.contains('tabela-cartoes') || !tabela.tHead || !tabela.tBodies[0]) return;
+            let colunas = _colunasTabela.get(tabela);
+            if (!colunas) {
+                colunas = Array.from(tabela.tHead.rows[0].cells, th => ({ rotulo: th.textContent.trim(), papel: th.dataset.card || '' }));
+                _colunasTabela.set(tabela, colunas);
+            }
+            for (const tr of tabela.tBodies[0].rows) {
+                if (tr.cells.length !== colunas.length) continue;   // "nenhum registro", skeleton
+                for (let i = 0; i < colunas.length; i++) {
+                    tr.cells[i].setAttribute('data-label', colunas[i].rotulo);
+                    if (colunas[i].papel) tr.cells[i].setAttribute('data-card', colunas[i].papel);
+                }
+            }
+        }
+        window.rotularTabela = rotularTabela;
+
+        // No celular/tablet quem rola é a própria página. Com modal, painel de
+        // formulário ou ficha aberta, arrastar o dedo no fundo rolaria a tela de
+        // trás: a classe trava-rolagem impede isso enquanto algo estiver aberto.
+        (function () {
+            if (typeof MutationObserver === 'undefined') return;
+            const aberto = () => [...document.querySelectorAll('.modal-overlay')].some(m => m.style.display === 'flex')
+                || !!document.querySelector('#painel-overlay.aberto');
+            const atualizar = () => document.body.classList.toggle('trava-rolagem', aberto());
+            const iniciar = () => {
+                const obs = new MutationObserver(atualizar);
+                document.querySelectorAll('.modal-overlay, #painel-overlay').forEach(el =>
+                    obs.observe(el, { attributes: true, attributeFilter: ['style', 'class'] }));
+            };
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+        })();
+
+        // Volta ao topo da tela (troca de aba). No computador rola o <main>; no celular, a página.
+        function rolarParaTopo() {
+            const m = document.querySelector('main');
+            if (m) m.scrollTop = 0;
+            // instantâneo: o CSS tem scroll-behavior:smooth, que animaria a subida pela aba nova
+            try { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); } catch (e) { window.scrollTo(0, 0); }
         }
 
         // Controles de navegação — criados dinamicamente após a .table-container
@@ -279,7 +330,7 @@
             const t = document.getElementById(tableId);
             if (!t) return;
             const c = t.closest('.table-container');
-            if (c) c.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' });   // lista mais alta que a tela: leva ao início dela
         }
 
         // Skeleton loader — feedback visual durante o 1º carregamento
