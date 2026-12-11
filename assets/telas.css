@@ -898,3 +898,19 @@ html.detalhe-aberto, html.detalhe-aberto body { overflow: hidden; }
 .pagination-controls .pg-num.atual { background: var(--t-roxo); border-color: var(--t-roxo); color: #fff; cursor: default; }
 .pagination-controls .pg-num.atual:hover { transform: none; }
 .pg-reticencias { min-width: 18px; text-align: center; color: var(--t-texto-4); }
+
+/* Barra da lista no computador: busca e ferramentas na mesma linha, filtros logo abaixo,
+   para a lista de 10 demandas caber na primeira tela */
+@media screen and (min-width: 901px) {
+    #app-content .lista-card .lista-barra {
+        display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "busca ferr" "chips chips";
+        align-items: center; gap: 10px 12px;
+    }
+    #app-content .lista-card .lista-barra > .lista-filtros { display: contents; }
+    #app-content .lista-card .lista-barra .lista-busca { grid-area: busca; justify-self: start; }
+    #app-content .lista-card .lista-barra .lista-chips { grid-area: chips; }
+    #app-content .lista-card .lista-barra > .lista-ferramentas { grid-area: ferr; margin-left: 0; }
+    #app-content .lista-card .lista-chips select.lista-chip { max-width: 160px; }
+    #app-content .lista-card .pagination { margin-top: 10px; padding-top: 0; }
+    #app-content :is(#demandas, #predial, #ar, #limpeza) > .page-header { margin-bottom: 14px; }
+}

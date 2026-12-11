@@ -199,6 +199,12 @@
                 || (_atraso(b) - _atraso(a)) || porId(a, b));
         }
 
+        // Linhas por página: 10 no computador (a lista cabe na primeira tela), 15 no celular
+        const _mqCelular = window.matchMedia('(max-width: 900px)');
+        const _linhasPorPagina = () => _mqCelular.matches ? 15 : 10;
+        const _aoTrocarTela = () => { window.renderizarApenasDemandas?.(); window.renderizarAbasEspecificas?.(); };
+        if (_mqCelular.addEventListener) _mqCelular.addEventListener('change', _aoTrocarTela); else if (_mqCelular.addListener) _mqCelular.addListener(_aoTrocarTela);
+
         // Desenha abas, lista e barra de seleção. o: { chave, sufixo, base, origem, tableId, colspan, emptyMsg, filterKey, rerender }
         function _desenharLista(o) {
             _cacheAtraso = new WeakMap();
@@ -219,7 +225,7 @@
             const ordem = _valor('ordem-' + o.sufixo) || 'prioridade';
             _ordenar(lista, ordem);
             renderPaginated({ tableId: o.tableId, items: lista, rowFn: d => criarLinhaDemanda(d, o.origem), colspan: o.colspan,
-                emptyMsg: o.emptyMsg, filterKey: o.filterKey + '|' + visao.id + '|' + ordem, rerender: o.rerender, pageSize: 15 });
+                emptyMsg: o.emptyMsg, filterKey: o.filterKey + '|' + visao.id + '|' + ordem, rerender: o.rerender, pageSize: _linhasPorPagina() });
             _sincronizarSelecao(o.chave);
         }
 
