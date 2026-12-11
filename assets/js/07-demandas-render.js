@@ -97,10 +97,41 @@
             if (!local) {
                 return `<td class="${cls} sem-data">${editar ? `<button type="button" class="btn-data vazio" ${dados} aria-label="Definir ${campo === 'ini' ? 'o início' : 'a conclusão'} da demanda ${d.id}">definir</button>` : ''}</td>`;
             }
-            const completo = _diaCompletoLocal(local), curto = _diaCurto(local.slice(0, 10));
+            const completo = _diaCompletoLocal(local), curto = _dataBR(local.slice(0, 10));
             return `<td class="${cls}">` + (editar
                 ? `<button type="button" class="btn-data" ${dados} title="${nome}: ${completo}. Clique para alterar" aria-label="${nome} em ${completo}. Alterar as datas da demanda ${d.id}">${curto}</button>`
                 : `<span title="${nome}: ${completo}">${curto}</span>`) + `</td>`;
+        }
+
+        // ── Formato de planilha (computador): prazo do SLA, dias úteis e situação do prazo ──
+        const _dataBR = ymd => ymd ? `${ymd.slice(8, 10)}/${ymd.slice(5, 7)}/${ymd.slice(0, 4)}` : '';
+        const _dmY = dt => `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}/${dt.getFullYear()}`;
+        // Abertura + meta do SLA, contando só de segunda a sexta (mesma regra de horasUteis)
+        function _prazoSLA(d) {
+            const ini = _parseAbertura(d); if (!ini) return null;
+            let resta = metaSLA(d) * 3600000, cur = new Date(ini);
+            for (let i = 0; i < 400 && resta > 0; i++) {
+                const meia = new Date(cur); meia.setHours(24, 0, 0, 0);
+                const dow = cur.getDay();
+                if (dow !== 0 && dow !== 6) { const seg = meia - cur; if (seg >= resta) return new Date(cur.getTime() + resta); resta -= seg; }
+                cur = meia;
+            }
+            return cur;
+        }
+        function _situacaoPrazo(d) {
+            const meta = metaSLA(d);
+            if (d.status === 'Concluído') {
+                const t = tempoResolucao(d);
+                if (t == null) return { cls: 'neutra', txt: 'Concluída' };
+                return t <= meta ? { cls: 'ok', txt: 'Concluída no prazo' } : { cls: 'fora', txt: 'Concluída fora do prazo' };
+            }
+            const idade = idadeAberta(d);
+            if (idade == null) return { cls: 'neutra', txt: 'Sem data' };
+            return idade > meta ? { cls: 'atrasada', txt: 'Atrasada' } : { cls: 'prazo', txt: 'No prazo' };
+        }
+        function _diasUteis(d) {
+            const h = d.status === 'Concluído' ? tempoResolucao(d) : idadeAberta(d);
+            return h == null ? '' : String(Math.floor(h / 24));
         }
 
         // origem: undefined na aba Demandas; 'predial' | 'ar' | 'limpeza' nas abas técnicas
@@ -109,21 +140,31 @@
             const cat = getCategoriaCached(d);
             const serv = _SERVICOS[cat] || _SERVICOS.OUTROS;
             const nomeServ = (cat === 'OUTROS' && d.contratada) ? d.contratada : serv[0];
-            const aberta = _diaCurto(d.data);
             const sub = [d.solicitante, d.numero_os ? 'O.S. ' + d.numero_os : ''].filter(Boolean).map(esc).join(', ');
             const colServico = origem ? '' : `<td class="col-serv"><span class="serv"><i class="serv-${serv[1]}" aria-hidden="true"></i>${esc(nomeServ)}</span></td>`;
+            const un = typeof unidadeDe === 'function' ? unidadeDe(d) : (d.unidade || '');
+            const prazo = _prazoSLA(d), situ = _situacaoPrazo(d);
+            const prazoTxt = prazo ? _dmY(new Date(prazo.getTime() - 60000)) : '';
             return `<tr class="${marcada ? 'linha-sel' : ''}">`
                 + `<td class="col-sel"><input type="checkbox" class="sel-linha" data-id="${d.id}" ${marcada ? 'checked' : ''} aria-label="Selecionar a demanda ${d.id}"></td>`
                 + `<td class="col-num">#${d.id}</td>`
                 + `<td class="col-dem"><div class="dem"><span class="dem-titulo" title="${esc(d.titulo)}">${esc(d.titulo)}${d.foto_path ? '<i class="fas fa-camera cel-icone" title="Tem foto" aria-label="Tem foto"></i>' : ''}${typeof unidadeDe === 'function' && unidadeDe(d) !== 'Sede' ? `<span class="dem-unidade">${esc(unidadeDe(d))}</span>` : ''}</span>${d.setor ? `<span class="dem-local" title="${esc(d.setor)}">${esc(d.setor)}</span>` : ''}</div>${sub ? `<small class="dem-sub">${sub}</small>` : ''}</td>`
-                + colServico
+                + `<td class="col-st">${_celulaStatus(d.status)}</td>`
                 + `<td class="col-pri">${_celulaPrioridade(d.prioridade)}</td>`
-                + `<td class="col-sla">${_celulaSLA(d)}</td>`
-                + `<td class="col-data" title="Aberta em ${formatarData(d.data)}${d.hora ? ' às ' + esc(String(d.hora).slice(0, 5)) : ''}">${aberta}</td>`
+                + `<td class="col-uni">${un ? `<span class="chip">${esc(un)}</span>` : ''}</td>`
+                + `<td class="col-local"><span class="g-2l" title="${esc(d.setor || '')}">${esc(d.setor || '')}</span></td>`
+                + colServico
+                + `<td class="col-data" title="Aberta em ${formatarData(d.data)}${d.hora ? ' às ' + esc(String(d.hora).slice(0, 5)) : ''}">${_dataBR(d.data)}</td>`
+                + `<td class="col-prazo${situ.cls === 'atrasada' ? ' vencido' : ''}" title="Prazo do SLA para prioridade ${esc(d.prioridade || 'não definida')}">${prazoTxt}</td>`
                 + _celulaData(d, origem, 'ini')
                 + _celulaData(d, origem, 'fim')
-                + `<td class="col-st">${_celulaStatus(d.status)}</td>`
+                + `<td class="col-dias">${_diasUteis(d)}</td>`
+                + `<td class="col-situacao ${situ.cls}">${situ.txt}</td>`
+                + `<td class="col-solic" title="${esc(d.solicitante || '')}">${esc(d.solicitante || '')}</td>`
+                + `<td class="col-os">${esc(d.numero_os || '')}</td>`
+                + `<td class="col-obs"><span class="g-2l" title="${esc(d.observacoes || '')}">${esc(d.observacoes || '')}</span></td>`
                 + `<td class="col-mais"><button type="button" class="btn-mais" data-id="${d.id}" data-origem="${origem || ''}" aria-haspopup="menu" aria-expanded="false" aria-label="Mais ações para a demanda ${d.id}" title="Mais ações"><i class="fas fa-ellipsis" aria-hidden="true"></i></button></td>`
+                + `<td class="col-sla">${_celulaSLA(d)}</td>`
                 + `<td class="col-cel-acoes">${_celulaAcoesCelular(d, origem)}</td>`
                 + `</tr>`;
         }
@@ -189,7 +230,7 @@
             document.getElementById('dash-demanda-concluido').innerText = cConc;
             // Contadores sempre atualizados; a lista só é redesenhada com a aba visível.
             if (!secaoVisivel('demandas')) return;
-            _desenharLista({ chave: 'demandas', sufixo: 'demanda', base, origem: undefined, tableId: 'tabela-demandas', colspan: 11,
+            _desenharLista({ chave: 'demandas', sufixo: 'demanda', base, origem: undefined, tableId: 'tabela-demandas', colspan: 18,
                 emptyMsg: 'Nenhuma demanda encontrada.', filterKey: [mes, dia, status, texto, serv, prio].join('|'), rerender: window.renderizarApenasDemandas });
         }
 
@@ -219,7 +260,7 @@
                 document.getElementById(`dash-${prefixo}-concluido`).innerText = cConc;
                 // Só redesenha a lista da aba visível (desempenho)
                 if (secaoVisivel(prefixo)) {
-                    _desenharLista({ chave: prefixo, sufixo: prefixo, base, origem: prefixo, tableId: `tabela-${prefixo}`, colspan: 10,
+                    _desenharLista({ chave: prefixo, sufixo: prefixo, base, origem: prefixo, tableId: `tabela-${prefixo}`, colspan: 17,
                         emptyMsg: 'Nenhum registro.', filterKey: [mes, dia, busca, status, prio].join('|'), rerender: window.renderizarAbasEspecificas });
                 }
             }

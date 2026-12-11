@@ -752,3 +752,108 @@ html.detalhe-aberto, html.detalhe-aberto body { overflow: hidden; }
 .filtro-ativo button { border: 0; background: none; padding: 2px 0; color: var(--t-roxo-texto); font: 600 0.86rem 'Plus Jakarta Sans', sans-serif; cursor: pointer; white-space: nowrap; }
 .filtro-ativo button:hover { text-decoration: underline; }
 .filtro-ativo button:focus-visible { outline: 2px solid var(--t-roxo-texto); outline-offset: 2px; border-radius: 4px; }
+
+/* =====================================================================
+   LISTAS DE DEMANDAS NO COMPUTADOR: formato de planilha
+   Grade com linhas e colunas, etiquetas coloridas e o cabeçalho
+   contornado em laranja. No celular continuam os cartões.
+   ===================================================================== */
+@media screen {
+    :root, html[data-tema="escuro"] {
+        --g-fundo: #1A1A1A; --g-cab: #252525; --g-linha: #303030; --g-cab-txt: #A3A3A3;
+        --g-txt: #EDEDED; --g-txt-2: #C4C4C4; --g-txt-3: #8C8C8C; --g-hover: #212121; --g-sel: #2B1A0E; --g-sombra: rgba(0, 0, 0, 0.55);
+        --c-neutro-bg: #303030; --c-neutro: #B8B8B8;
+        --c-pend-bg: #841E20; --c-pend: #FAD2D2;
+        --c-and-bg: #0E3D7E; --c-and: #CFE3FB;
+        --c-conc-bg: #0A4D10; --c-conc: #C6EFC8;
+        --c-alta-bg: #632508; --c-alta: #FDC29C;
+        --c-media-bg: #444444; --c-media: #E4E4E4;
+        --c-baixa-bg: #303030; --c-baixa: #ABABAB;
+        --c-atraso-bg: #761A1C; --c-atraso: #FFFFFF;
+        --c-fora-bg: #4F1C06; --c-fora: #FDC29C;
+        --c-vencido: #F07B7B;
+    }
+    html[data-tema="claro"] {
+        --g-fundo: #FFFFFF; --g-cab: #F3F3F3; --g-linha: #E1E1E1; --g-cab-txt: #5F6368;
+        --g-txt: #202124; --g-txt-2: #3C4043; --g-txt-3: #6B6F73; --g-hover: #F7F7F7; --g-sel: #FFF1E6; --g-sombra: rgba(0, 0, 0, 0.12);
+        --c-neutro-bg: #ECECEC; --c-neutro: #444746;
+        --c-pend-bg: #FFCFC9; --c-pend: #B10202;
+        --c-and-bg: #BFE1F6; --c-and: #0A53A8;
+        --c-conc-bg: #D4EDBC; --c-conc: #11734B;
+        --c-alta-bg: #FFC8AA; --c-alta: #753800;
+        --c-media-bg: #E6E6E6; --c-media: #3D3D3D;
+        --c-baixa-bg: #F1F1F1; --c-baixa: #6B6B6B;
+        --c-atraso-bg: #F4C7C3; --c-atraso: #8E1A16;
+        --c-fora-bg: #FCE5CD; --c-fora: #7A3A06;
+        --c-vencido: #C5221F;
+    }
+}
+@media screen and (min-width: 901px) {
+    .lista-card .table-container { overflow-x: auto; }
+    #app-content table.grade-planilha { width: max-content; min-width: 100%; table-layout: auto; border-collapse: separate; border-spacing: 0; background: var(--g-fundo); }
+    #app-content .grade-planilha :is(th, td) { box-sizing: border-box; }
+    /* Cabeçalho: cinza de planilha, contornado em laranja */
+    #app-content .grade-planilha th {
+        height: auto; padding: 9px 10px; background: var(--g-cab); color: var(--g-cab-txt);
+        font: 600 0.72rem/1.25 'Plus Jakarta Sans', sans-serif; text-align: left; white-space: normal; vertical-align: middle;
+        border: 0; border-right: 1px solid var(--g-linha); border-top: 2px solid var(--t-roxo); border-bottom: 2px solid var(--t-roxo);
+    }
+    #app-content .grade-planilha th:first-child { border-left: 2px solid var(--t-roxo); border-radius: 6px 0 0 6px; }
+    #app-content .grade-planilha th:last-child { border-right: 2px solid var(--t-roxo); border-radius: 0 6px 6px 0; }
+    /* Células com linha de grade */
+    #app-content .grade-planilha td {
+        height: 36px; padding: 6px 10px; background: var(--g-fundo); color: var(--g-txt-2);
+        font-size: 0.78rem; line-height: 1.3; white-space: nowrap; vertical-align: middle;
+        border: 0; border-right: 1px solid var(--g-linha); border-bottom: 1px solid var(--g-linha);
+    }
+    #app-content .grade-planilha td:first-child { border-left: 1px solid var(--g-linha); }
+    html.densidade-confortavel #app-content .grade-planilha td { height: 50px; padding: 10px; }
+    #app-content .grade-planilha tbody tr:hover td { background: var(--g-hover); }
+    #app-content .grade-planilha tbody tr.linha-sel td { background: var(--g-sel); }
+    #app-content .grade-planilha td[colspan] { white-space: normal; color: var(--g-txt-3); }
+    /* Colunas fixas ao rolar para o lado: seleção, Nº e descrição à esquerda, ações à direita */
+    #app-content .grade-planilha :is(th, td).col-sel { position: sticky; left: 0; z-index: 2; width: 36px; min-width: 36px; max-width: 36px; padding: 0; text-align: center; }
+    #app-content .grade-planilha :is(th, td).col-num { position: sticky; left: 36px; z-index: 2; width: 64px; min-width: 64px; max-width: 64px; }
+    #app-content .grade-planilha :is(th, td).col-dem { position: sticky; left: 100px; z-index: 2; width: 280px; min-width: 280px; max-width: 280px; box-shadow: 6px 0 8px -6px var(--g-sombra); }
+    #app-content .grade-planilha :is(th, td).col-mais { position: sticky; right: 0; z-index: 2; width: 44px; min-width: 44px; padding: 0 4px; text-align: center; box-shadow: -6px 0 8px -6px var(--g-sombra); }
+    #app-content .grade-planilha th:is(.col-sel, .col-num, .col-dem, .col-mais) { z-index: 3; }
+    #app-content .grade-planilha td.col-num { font: 700 0.78rem 'Plus Jakarta Sans', sans-serif; color: var(--g-txt); }
+    #app-content .grade-planilha th.col-num { font: 600 0.72rem/1.25 'Plus Jakarta Sans', sans-serif; color: var(--g-cab-txt); }
+    /* Descrição: até duas linhas; local, unidade e solicitante viram colunas próprias */
+    #app-content .grade-planilha td.col-dem { white-space: normal; }
+    #app-content .grade-planilha .dem { display: block; }
+    #app-content .grade-planilha .dem-titulo { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; font-size: 0.8rem; font-weight: 600; line-height: 1.3; color: var(--g-txt); }
+    #app-content .grade-planilha :is(.dem-local, .dem-unidade, .dem-sub) { display: none; }
+    #app-content .grade-planilha .dem-titulo .cel-icone { margin-left: 6px; font-size: 0.72rem; color: var(--g-txt-3); }
+    .grade-planilha .g-2l { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
+    #app-content .grade-planilha td.col-local { white-space: normal; min-width: 150px; max-width: 200px; }
+    #app-content .grade-planilha td.col-obs { white-space: normal; min-width: 220px; max-width: 280px; color: var(--g-txt-3); }
+    #app-content .grade-planilha td.col-solic { max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
+    #app-content .grade-planilha td:is(.col-data, .col-prazo, .col-ini, .col-fim, .col-dias, .col-os) { font-variant-numeric: tabular-nums; color: var(--g-txt-2); }
+    #app-content .grade-planilha td.col-dias { text-align: right; }
+    #app-content .grade-planilha th.col-dias { max-width: 84px; }
+    #app-content .grade-planilha td.col-prazo.vencido { color: var(--c-vencido); font-weight: 600; }
+    #app-content .grade-planilha .btn-data { margin: 0; padding: 2px 4px; color: inherit; }
+    #app-content .grade-planilha td.col-sla { display: none; }
+    /* Etiquetas: status, prioridade, unidade e categoria */
+    #app-content .grade-planilha :is(.st, .pri, .chip, .serv) {
+        display: inline-flex; align-items: center; gap: 6px; height: 20px; padding: 0 9px; border-radius: 10px;
+        background: var(--c-neutro-bg); color: var(--c-neutro); font: 600 0.72rem/1 'Plus Jakarta Sans', sans-serif; white-space: nowrap;
+    }
+    #app-content .grade-planilha .st i, #app-content .grade-planilha .pri svg { display: none; }
+    #app-content .grade-planilha .st-pendente { background: var(--c-pend-bg); color: var(--c-pend); }
+    #app-content .grade-planilha .st-andamento { background: var(--c-and-bg); color: var(--c-and); }
+    #app-content .grade-planilha .st-concluido { background: var(--c-conc-bg); color: var(--c-conc); }
+    #app-content .grade-planilha .pri-alta { background: var(--c-alta-bg); color: var(--c-alta); }
+    #app-content .grade-planilha .pri-media { background: var(--c-media-bg); color: var(--c-media); }
+    #app-content .grade-planilha .pri-baixa { background: var(--c-baixa-bg); color: var(--c-baixa); }
+    #app-content .grade-planilha td.col-serv .serv i { width: 7px; height: 7px; border-radius: 2px; }
+    /* Situação do prazo: a célula inteira ganha cor quando pede atenção */
+    #app-content .grade-planilha tbody tr td.col-situacao.atrasada { background: var(--c-atraso-bg); color: var(--c-atraso); font-weight: 700; }
+    #app-content .grade-planilha tbody tr td.col-situacao.fora { background: var(--c-fora-bg); color: var(--c-fora); font-weight: 600; }
+    #app-content .grade-planilha td.col-situacao.neutra { color: var(--g-txt-3); }
+}
+/* No celular, as colunas novas ficam fora dos cartões */
+@media (max-width: 900px) {
+    #app-content .tabela-refinada :is(td.col-uni, td.col-local, td.col-prazo, td.col-dias, td.col-situacao, td.col-solic, td.col-os, td.col-obs) { display: none; }
+}
