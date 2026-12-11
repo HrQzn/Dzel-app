@@ -134,6 +134,22 @@
             return h == null ? '' : String(Math.floor(h / 24));
         }
 
+        // ── Etiquetas com lista suspensa (computador): status, prioridade, unidade e categoria ──
+        const _OPC_STATUS = [['Pendente', 'Pendente'], ['Em Andamento', 'Em andamento'], ['Concluído', 'Concluído']];
+        const _OPC_PRIORIDADE = [['Alta', 'Alta'], ['Média', 'Média'], ['Baixa', 'Baixa']];
+        const _OPC_UNIDADE = ['Sede', 'Arouche', 'Armênia', 'EFAPE'].map(u => [u, u]);
+        const _OPC_CATEGORIA = [['MANUTENÇÃO PREDIAL', 'Predial'], ['AR CONDICIONADO', 'Ar condicionado'], ['LIMPEZA', 'Limpeza'], ['TELEFONIA', 'Telefonia'],
+            ['ELEVADORES', 'Elevadores'], ['VIGILÂNCIA', 'Vigilância'], ['COPA', 'Copa'], ['SUPORTE TI', 'Suporte TI'], ['BOMBEIRO', 'Bombeiro'],
+            ['PURIFICADOR DE ÁGUA', 'Purificador de água'], ['EQUIPE INTERNA', 'Equipe interna']];
+        const _ROTULO_CAMPO = { status: 'Status', prioridade: 'Prioridade', unidade: 'Unidade', contratada: 'Categoria' };
+        function _listaSuspensa(d, origem, campo, atual, opcoes, cls, extra = '') {
+            const lista = opcoes.some(([v]) => v === atual) || !atual ? opcoes : [[atual, atual], ...opcoes];
+            return `<span class="g-drop ${cls}"${extra}><select class="g-sel" data-id="${d.id}" data-origem="${origem || ''}" data-campo="${campo}" aria-label="${_ROTULO_CAMPO[campo]} da demanda ${d.id}">`
+                + (atual ? '' : '<option value="" selected disabled>Definir</option>')
+                + lista.map(([v, r]) => `<option value="${esc(v)}"${v === atual ? ' selected' : ''}>${esc(r)}</option>`).join('')
+                + `</select></span>`;
+        }
+
         // origem: undefined na aba Demandas; 'predial' | 'ar' | 'limpeza' nas abas técnicas
         function criarLinhaDemanda(d, origem) {
             const marcada = _estadoLista(origem || 'demandas').sel.has(String(d.id));
@@ -141,17 +157,21 @@
             const serv = _SERVICOS[cat] || _SERVICOS.OUTROS;
             const nomeServ = (cat === 'OUTROS' && d.contratada) ? d.contratada : serv[0];
             const sub = [d.solicitante, d.numero_os ? 'O.S. ' + d.numero_os : ''].filter(Boolean).map(esc).join(', ');
-            const colServico = origem ? '' : `<td class="col-serv"><span class="serv"><i class="serv-${serv[1]}" aria-hidden="true"></i>${esc(nomeServ)}</span></td>`;
             const un = typeof unidadeDe === 'function' ? unidadeDe(d) : (d.unidade || '');
+            const editar = pode(origem || 'demandas', 'editar');
+            const clsSt = d.status === 'Pendente' ? 'st-pendente' : (d.status === 'Em Andamento' ? 'st-andamento' : 'st-concluido');
+            const ed = (campo, html) => editar ? html : '';
+            const colServico = origem ? '' : `<td class="col-serv${editar ? ' editavel' : ''}"><span class="serv"><i class="serv-${serv[1]}" aria-hidden="true"></i>${esc(nomeServ)}</span>`
+                + ed('contratada', _listaSuspensa(d, origem, 'contratada', (d.contratada || '').toUpperCase(), _OPC_CATEGORIA, 'g-serv', ` style="--g-ponto: var(--t-serv-${serv[1]})"`)) + `</td>`;
             const prazo = _prazoSLA(d), situ = _situacaoPrazo(d);
             const prazoTxt = prazo ? _dmY(new Date(prazo.getTime() - 60000)) : '';
             return `<tr class="${marcada ? 'linha-sel' : ''}">`
                 + `<td class="col-sel"><input type="checkbox" class="sel-linha" data-id="${d.id}" ${marcada ? 'checked' : ''} aria-label="Selecionar a demanda ${d.id}"></td>`
                 + `<td class="col-num">#${d.id}</td>`
                 + `<td class="col-dem"><div class="dem"><span class="dem-titulo" title="${esc(d.titulo)}">${esc(d.titulo)}${d.foto_path ? '<i class="fas fa-camera cel-icone" title="Tem foto" aria-label="Tem foto"></i>' : ''}${typeof unidadeDe === 'function' && unidadeDe(d) !== 'Sede' ? `<span class="dem-unidade">${esc(unidadeDe(d))}</span>` : ''}</span>${d.setor ? `<span class="dem-local" title="${esc(d.setor)}">${esc(d.setor)}</span>` : ''}</div>${sub ? `<small class="dem-sub">${sub}</small>` : ''}</td>`
-                + `<td class="col-st">${_celulaStatus(d.status)}</td>`
-                + `<td class="col-pri">${_celulaPrioridade(d.prioridade)}</td>`
-                + `<td class="col-uni">${un ? `<span class="chip">${esc(un)}</span>` : ''}</td>`
+                + `<td class="col-st${editar ? ' editavel' : ''}">${_celulaStatus(d.status)}${ed('status', _listaSuspensa(d, origem, 'status', d.status, _OPC_STATUS, clsSt))}</td>`
+                + `<td class="col-pri${editar ? ' editavel' : ''}">${_celulaPrioridade(d.prioridade)}${ed('prioridade', _listaSuspensa(d, origem, 'prioridade', d.prioridade || '', _OPC_PRIORIDADE, _CLASSE_PRIORIDADE[d.prioridade] || ''))}</td>`
+                + `<td class="col-uni${editar ? ' editavel' : ''}">${un ? `<span class="chip">${esc(un)}</span>` : ''}${ed('unidade', _listaSuspensa(d, origem, 'unidade', un, _OPC_UNIDADE, ''))}</td>`
                 + `<td class="col-local"><span class="g-2l" title="${esc(d.setor || '')}">${esc(d.setor || '')}</span></td>`
                 + colServico
                 + `<td class="col-data" title="Aberta em ${formatarData(d.data)}${d.hora ? ' às ' + esc(String(d.hora).slice(0, 5)) : ''}">${_dataBR(d.data)}</td>`
@@ -199,7 +219,7 @@
             const ordem = _valor('ordem-' + o.sufixo) || 'prioridade';
             _ordenar(lista, ordem);
             renderPaginated({ tableId: o.tableId, items: lista, rowFn: d => criarLinhaDemanda(d, o.origem), colspan: o.colspan,
-                emptyMsg: o.emptyMsg, filterKey: o.filterKey + '|' + visao.id + '|' + ordem, rerender: o.rerender });
+                emptyMsg: o.emptyMsg, filterKey: o.filterKey + '|' + visao.id + '|' + ordem, rerender: o.rerender, pageSize: 15 });
             _sincronizarSelecao(o.chave);
         }
 
@@ -537,6 +557,45 @@
             const alvo = e.target;
             if (alvo === document || alvo === document.documentElement || (alvo.contains && alvo.contains(_menuAberto.botao))) _fecharMenuLinha();
         }, true);
+
+        // Mudança feita pela lista suspensa: grava só o campo, com as mesmas regras de datas do formulário
+        async function _alterarPelaLista(sel) {
+            const id = sel.dataset.id, campo = sel.dataset.campo, origem = sel.dataset.origem || '';
+            const d = demandas.find(x => String(x.id) === String(id)); if (!d) return;
+            const valor = sel.value;
+            const antes = campo === 'unidade' ? (typeof unidadeDe === 'function' ? unidadeDe(d) : d.unidade) : d[campo];
+            if (!valor || valor === antes) return;
+            // Nas abas técnicas, concluir pede a data e a hora do encerramento, como o botão Concluir
+            if (campo === 'status' && valor === 'Concluído' && ['predial', 'ar', 'limpeza'].includes(origem)) {
+                sel.value = d.status;
+                abrirModalConcluir(id);
+                return;
+            }
+            let upd = { [campo]: valor };
+            if (campo === 'status') {
+                const agora = DateUtils.getNowDatabaseISO();
+                upd = { status: valor, data_inicio_atendimento: d.data_inicio_atendimento || (valor === 'Pendente' ? null : agora), data_fim: null };
+                if (valor === 'Concluído') upd.data_fim = agora;
+            }
+            sel.disabled = true;
+            const { error } = await sb.from('demandas').update(upd).eq('id', d.id);
+            if (error) {
+                sel.value = antes || ''; sel.disabled = false;
+                showToast('Não foi possível salvar: ' + error.message, 'error', 5000);
+                return;
+            }
+            syncSheets('demandas', 'upsert', { ...d, ...upd });
+            const modulo = origem === 'predial' ? 'Predial' : origem === 'ar' ? 'Ar Condicionado' : origem === 'limpeza' ? 'Limpeza' : 'Demandas';
+            const exibir = v => (campo === 'status' && v === 'Em Andamento') ? 'Em andamento' : (v || 'vazio');
+            registrarLog('Edição', modulo, `${_ROTULO_CAMPO[campo]} da demanda ID ${d.id}: ${exibir(antes)} para ${exibir(valor)}`);
+            Object.assign(d, upd);
+            showToast(`${_ROTULO_CAMPO[campo]} da demanda #${d.id} ${campo === 'status' ? 'alterado' : 'alterada'} para ${exibir(sel.options[sel.selectedIndex].text)}.`, 'success');
+            carregarDados();
+        }
+        document.addEventListener('change', (e) => {
+            const sel = e.target.closest && e.target.closest('select.g-sel');
+            if (sel) _alterarPelaLista(sel);
+        });
 
         window.avancarStatus = async function(id, origem) {
             const item = demandas.find(d => d.id == id); if(!item) return;

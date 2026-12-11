@@ -857,3 +857,44 @@ html.detalhe-aberto, html.detalhe-aberto body { overflow: hidden; }
 @media (max-width: 900px) {
     #app-content .tabela-refinada :is(td.col-uni, td.col-local, td.col-prazo, td.col-dias, td.col-situacao, td.col-solic, td.col-os, td.col-obs) { display: none; }
 }
+
+/* Etiquetas que viram lista suspensa (status, prioridade, unidade e categoria) */
+@media screen and (min-width: 901px) {
+    #app-content .grade-planilha td.editavel > :not(.g-drop) { display: none; }
+    #app-content .grade-planilha .g-drop {
+        position: relative; display: inline-flex; align-items: center; height: 22px; border-radius: 11px; vertical-align: middle;
+        background: var(--c-neutro-bg); color: var(--c-neutro);
+    }
+    #app-content .grade-planilha .g-drop::after {
+        content: ''; position: absolute; right: 9px; top: 50%; margin-top: -2px; pointer-events: none; opacity: 0.85;
+        border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid currentColor;
+    }
+    #app-content .grade-planilha .g-drop select {
+        -webkit-appearance: none; appearance: none; width: auto; min-width: 0; height: 22px; margin: 0; padding: 0 24px 0 9px;
+        border: 0; border-radius: 11px; background: transparent none; box-shadow: none; color: inherit;
+        font: 600 0.72rem/22px 'Plus Jakarta Sans', sans-serif; text-transform: none; cursor: pointer;
+    }
+    #app-content .grade-planilha .g-drop select:hover { background-color: rgba(255, 255, 255, 0.07); }
+    html[data-tema="claro"] #app-content .grade-planilha .g-drop select:hover { background-color: rgba(0, 0, 0, 0.05); }
+    #app-content .grade-planilha .g-drop select:focus { border: 0; box-shadow: none; }
+    #app-content .grade-planilha .g-drop select:focus-visible { outline: 2px solid var(--t-roxo-texto); outline-offset: 2px; }
+    #app-content .grade-planilha .g-drop select:disabled { opacity: 0.6; cursor: progress; }
+    html[data-tema="escuro"] #app-content .grade-planilha .g-drop select, :root:not([data-tema="claro"]) #app-content .grade-planilha .g-drop select { color-scheme: dark; }
+    #app-content .grade-planilha .g-drop option { background: var(--t-elevado); color: var(--t-texto); }
+    /* a cor da etiqueta segue o valor escolhido */
+    #app-content .grade-planilha .g-drop.st-pendente { background: var(--c-pend-bg); color: var(--c-pend); }
+    #app-content .grade-planilha .g-drop.st-andamento { background: var(--c-and-bg); color: var(--c-and); }
+    #app-content .grade-planilha .g-drop.st-concluido { background: var(--c-conc-bg); color: var(--c-conc); }
+    #app-content .grade-planilha .g-drop.pri-alta { background: var(--c-alta-bg); color: var(--c-alta); }
+    #app-content .grade-planilha .g-drop.pri-media { background: var(--c-media-bg); color: var(--c-media); }
+    #app-content .grade-planilha .g-drop.pri-baixa { background: var(--c-baixa-bg); color: var(--c-baixa); }
+    #app-content .grade-planilha .g-serv::before { content: ''; flex: none; width: 7px; height: 7px; margin-left: 9px; border-radius: 2px; background: var(--g-ponto, var(--t-serv-outros)); }
+    #app-content .grade-planilha .g-serv select { padding-left: 6px; }
+}
+@media (max-width: 900px) { .g-drop { display: none; } }
+
+/* Paginação com o número de cada página */
+.pagination-controls .pg-num { width: auto; min-width: 34px; padding: 0 8px; font: 600 0.82rem 'Plus Jakarta Sans', sans-serif; font-variant-numeric: tabular-nums; }
+.pagination-controls .pg-num.atual { background: var(--t-roxo); border-color: var(--t-roxo); color: #fff; cursor: default; }
+.pagination-controls .pg-num.atual:hover { transform: none; }
+.pg-reticencias { min-width: 18px; text-align: center; color: var(--t-texto-4); }
