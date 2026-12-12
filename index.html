@@ -483,9 +483,9 @@
                         <div class="filter-group"><label>Buscar (Nome/Doc/Empresa):</label><input type="text" id="filtro-busca-vis" onkeyup="window.renderizarApenasVisitantes()" placeholder="Digite para filtrar..."></div>
                         <button id="btn-export-visitantes" class="btn-excel" onclick="exportarExcel('visitantes')"><i class="fas fa-file-excel"></i> Exportar</button>
                     </div>
-                    <div class="table-container">
-                        <table id="tabela-visitantes">
-                            <thead><tr><th>Status</th><th>Visitante</th><th>Empresa/Doc</th><th>Responsável/Finalidade</th><th>Entrada/Saída</th><th>Ação</th></tr></thead>
+                    <div class="table-container tc-cartoes">
+                        <table id="tabela-visitantes" class="tabela-cartoes">
+                            <thead><tr><th>Status</th><th data-card="titulo">Visitante</th><th>Empresa/Doc</th><th>Responsável/Finalidade</th><th>Entrada/Saída</th><th data-card="acoes">Ação</th></tr></thead>
                             <tbody><tr><td colspan="6" class="loading">Carregando...</td></tr></tbody>
                         </table>
                     </div>
@@ -507,9 +507,9 @@
                         <div class="filter-group"><label>Buscar:</label><input type="text" id="filtro-busca-frota" onkeyup="window.renderizarApenasFrota()" placeholder="Nome/Placa..."></div>
                         <button id="btn-export-veiculos" class="btn-excel" onclick="exportarExcel('frota')"><i class="fas fa-file-excel"></i> Exportar</button>
                     </div>
-                    <div class="table-container">
-                        <table id="tabela-veiculos">
-                            <thead><tr><th>Status</th><th>Tipo</th><th>Condutor</th><th>Veículo</th><th>Setor</th><th>Entrada/Saída</th><th>Tempo</th><th>Ações</th></tr></thead>
+                    <div class="table-container tc-cartoes">
+                        <table id="tabela-veiculos" class="tabela-cartoes">
+                            <thead><tr><th>Status</th><th>Tipo</th><th data-card="titulo">Condutor</th><th>Veículo</th><th>Setor</th><th>Entrada/Saída</th><th>Tempo</th><th data-card="acoes">Ações</th></tr></thead>
                             <tbody><tr><td colspan="8" class="loading">Carregando...</td></tr></tbody>
                         </table>
                     </div>
@@ -534,9 +534,9 @@
                         <div class="filter-group"><label>Buscar:</label><input type="text" id="filtro-busca-evento" onkeyup="window.renderizarApenasEventos()" placeholder="Nome do evento..."></div>
                         <button id="btn-export-eventos" class="btn-excel" onclick="exportarExcel('eventos')"><i class="fas fa-file-excel"></i> Exportar</button>
                     </div>
-                    <div class="table-container">
-                        <table id="tabela-eventos">
-                            <thead><tr><th>Data</th><th>Evento</th><th>Tipo</th><th>Público</th><th>Ações</th></tr></thead>
+                    <div class="table-container tc-cartoes">
+                        <table id="tabela-eventos" class="tabela-cartoes">
+                            <thead><tr><th>Data</th><th data-card="titulo">Evento</th><th>Tipo</th><th>Público</th><th data-card="acoes">Ações</th></tr></thead>
                             <tbody><tr><td colspan="5" class="loading">Carregando dados...</td></tr></tbody>
                         </table>
                     </div>
@@ -563,9 +563,9 @@
                         </div>
                         <button id="btn-export-crachas" class="btn-excel" onclick="exportarExcel('crachas')"><i class="fas fa-file-excel"></i> Exportar</button>
                     </div>
-                    <div class="table-container">
-                        <table id="tabela-crachas">
-                            <thead><tr><th>Data</th><th>Colaborador / Doc</th><th>Setor / Cargo</th><th>Localização</th><th>Status</th><th>Ações</th></tr></thead>
+                    <div class="table-container tc-cartoes">
+                        <table id="tabela-crachas" class="tabela-cartoes">
+                            <thead><tr><th>Data</th><th data-card="titulo">Colaborador / Doc</th><th>Setor / Cargo</th><th>Localização</th><th>Status</th><th data-card="acoes">Ações</th></tr></thead>
                             <tbody><tr><td colspan="6" class="loading">Carregando...</td></tr></tbody>
                         </table>
                     </div>
@@ -602,9 +602,9 @@
                         <button class="btn-excel" onclick="exportarExcel('ocorrencias')"><i class="fas fa-file-excel"></i> Exportar</button>
                     </div>
                     <div id="oco-filtro-contrato" class="filtro-ativo" role="status" hidden></div>
-                    <div class="table-container">
-                        <table id="tabela-ocorrencias">
-                            <thead><tr><th>Data/Hora</th><th>Gravidade</th><th>Categoria / Local</th><th>Descrição</th><th>Status</th><th>Tempo</th><th>Ações</th></tr></thead>
+                    <div class="table-container tc-cartoes">
+                        <table id="tabela-ocorrencias" class="tabela-cartoes">
+                            <thead><tr><th>Data/Hora</th><th>Gravidade</th><th data-card="titulo">Categoria / Local</th><th data-card="larga">Descrição</th><th>Status</th><th>Tempo</th><th data-card="acoes">Ações</th></tr></thead>
                             <tbody><tr><td colspan="7" class="loading">Carregando...</td></tr></tbody>
                         </table>
                     </div>
@@ -641,9 +641,9 @@
                         <label>Módulo<select id="aud-modulo"><option value="">Todos</option></select></label>
                         <label>Ação<select id="aud-acao"><option value="">Todas</option><option>Criação</option><option>Edição</option><option>Exclusão</option><option>Exportação</option><option>Importação</option><option>Saída</option></select></label>
                     </div>
-                    <div class="table-container">
-                        <table id="tabela-logs">
-                            <thead><tr><th>Data e hora</th><th>Usuário</th><th>Módulo</th><th>Ação</th><th>Detalhes</th></tr></thead>
+                    <div class="table-container tc-cartoes">
+                        <table id="tabela-logs" class="tabela-cartoes">
+                            <thead><tr><th>Data e hora</th><th>Usuário</th><th>Módulo</th><th>Ação</th><th data-card="larga">Detalhes</th></tr></thead>
                             <tbody><tr><td colspan="5" class="loading">Carregando histórico...</td></tr></tbody>
                         </table>
                     </div>
@@ -654,9 +654,9 @@
             <section id="usuarios" class="section">
                 <div class="page-header"><div class="page-header-left"><h2>Usuários</h2><p>Contas de acesso e permissões por módulo</p></div><div class="page-header-acoes"><button type="button" class="btn-primary btn-novo" onclick="novoRegistro('usuarios')"><i class="fas fa-plus" aria-hidden="true"></i> Novo usuário</button></div></div>
                 <div class="card">
-                    <div class="table-container">
-                        <table id="tabela-usuarios-app">
-                            <thead><tr><th>Conta</th><th>Tipo</th><th>Acesso</th><th>Último acesso</th><th>Ação</th></tr></thead>
+                    <div class="table-container tc-cartoes">
+                        <table id="tabela-usuarios-app" class="tabela-cartoes">
+                            <thead><tr><th data-card="titulo">Conta</th><th>Tipo</th><th>Acesso</th><th>Último acesso</th><th data-card="acoes">Ação</th></tr></thead>
                             <tbody><tr><td colspan="5" class="loading">Carregando usuários...</td></tr></tbody>
                         </table>
                     </div>

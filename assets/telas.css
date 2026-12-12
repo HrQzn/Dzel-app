@@ -914,3 +914,58 @@ html.detalhe-aberto, html.detalhe-aberto body { overflow: hidden; }
     #app-content .lista-card .pagination { margin-top: 10px; padding-top: 0; }
     #app-content :is(#demandas, #predial, #ar, #limpeza) > .page-header { margin-bottom: 14px; }
 }
+
+/* ════════════════════════════════════════════════════════════════
+   CELULAR E TABLET (até 900px) — ROLAGEM NATURAL E LISTAS EM CARTÕES
+
+   Rolagem: o app ocupava 100dvh e só o <main> rolava; dentro dele as
+   listas de Recepção, Garagem, Eventos, Crachás, Ocorrências, Auditoria
+   e Usuários eram tabelas com rolagem horizontal própria. Com áreas
+   roláveis aninhadas, um arrasto que começava levemente de lado era
+   capturado pela tabela: ela deslizava e a página não subia (o "tranco"
+   percebido em Crachás). Agora quem rola é a própria página, com o
+   cabeçalho fixo no topo, e essas listas viram cartões — não sobra área
+   rolável interna para capturar o gesto.
+
+   Cartões: cada <tr> vira um cartão e cada <td> um bloco "RÓTULO / valor".
+   O rótulo vem do <th> da coluna e é copiado por rotularTabela()
+   (01-core.js). data-card no <th>: "titulo" (primeira linha, destaque),
+   "larga" (largura toda) e "acoes" (rodapé com os botões).
+   ════════════════════════════════════════════════════════════════ */
+@media screen and (max-width: 900px) {
+    html, body { height: auto; min-height: 100%; }
+    html { scroll-padding-top: 76px; }
+    #app-content.app-visible { display: block !important; height: auto; min-height: 100vh; min-height: 100dvh; overflow: visible; }
+    main { height: auto; overflow: visible; padding-bottom: 2.5rem; }
+    header { position: -webkit-sticky; position: sticky; top: 0; z-index: 30; }
+    #mobile-overlay { touch-action: none; }
+    /* menu, painel de formulário ou modal aberto: a página de trás não rola */
+    body.sidebar-open, body.trava-rolagem { overflow: hidden; }
+
+    #app-content .table-container.tc-cartoes { overflow: visible; border: 0; border-radius: 0; }
+    #app-content table.tabela-cartoes { display: block; min-width: 0; background: transparent; }
+    #app-content .tabela-cartoes thead { display: none; }
+    #app-content .tabela-cartoes tbody { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    #app-content .tabela-cartoes tbody tr {
+        display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; align-items: start;
+        padding: 14px; background: var(--t-cartao); border: 1px solid var(--t-borda-1); border-radius: 14px;
+    }
+    #app-content .tabela-cartoes td { display: block; min-width: 0 !important; height: auto; padding: 0; border: 0; background: transparent; white-space: normal; overflow-wrap: anywhere; font-size: 0.86rem; line-height: 1.4; transition: none; }
+    #app-content .tabela-cartoes tr:hover td { background: transparent; }
+    #app-content .tabela-cartoes td[colspan] { grid-column: 1 / -1; }
+    #app-content .tabela-cartoes tr:has(> td[colspan]) { display: block; background: transparent; border: 0; padding: 0; }
+    #app-content .tabela-cartoes td[data-label]::before {
+        content: attr(data-label); display: block; margin-bottom: 3px;
+        font: 700 0.64rem/1.3 'Plus Jakarta Sans', sans-serif; letter-spacing: 0.5px; text-transform: uppercase; color: var(--t-texto-4);
+    }
+    #app-content .tabela-cartoes td[data-card="titulo"] { grid-column: 1 / -1; order: -1; padding-bottom: 10px; border-bottom: 1px solid var(--t-linha); font-size: 0.95rem; color: var(--t-texto); }
+    #app-content .tabela-cartoes td[data-card="titulo"]::before, #app-content .tabela-cartoes td[data-card="acoes"]::before { content: none; }
+    #app-content .tabela-cartoes td[data-card="larga"] { grid-column: 1 / -1; }
+    #app-content .tabela-cartoes td[data-card="acoes"] { grid-column: 1 / -1; order: 99; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid var(--t-linha); }
+    #app-content .tabela-cartoes td[data-card="acoes"]:empty { display: none; }
+    #app-content .tabela-cartoes .action-btn { margin: 0; min-width: 44px; min-height: 40px; justify-content: center; }
+    #app-content .tabela-cartoes .avatar-table { float: left; margin: 0 10px 0 0; }
+}
+@media screen and (min-width: 600px) and (max-width: 900px) {
+    #app-content .tabela-cartoes tbody { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

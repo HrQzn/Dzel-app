@@ -116,6 +116,7 @@
                 return `<tr><td><div class="cel-pessoa"><span class="cel-avatar" aria-hidden="true">${celIniciais(meta.nome || u.usr_email)}</span>${celDuas('<b>' + esc(meta.nome || '-') + '</b>', esc(u.usr_email))}</div></td><td>${tipo}</td><td>${meta.is_admin ? 'Todos' : nMods === 1 ? '1 módulo' : nMods + ' módulos'}</td><td class="cel-tempo">${lastLogin}</td><td><button onclick="editarUsuario('${userStr}')" class="action-btn btn-edit" title="Editar" aria-label="Editar registro"><i class="fas fa-pen" aria-hidden="true"></i></button><button onclick="excluirUsuario('${u.usr_id}', '${escJs(u.usr_email)}')" class="action-btn btn-delete" title="Excluir" aria-label="Excluir registro"><i class="fas fa-trash" aria-hidden="true"></i></button></td></tr>`;
             }).join('');
             tbody.innerHTML = htmlRows;
+            rotularTabela('tabela-usuarios-app');
         }
 
         // Cache do dataURL do brasao -- evita recriar Image+Canvas a cada PDF gerado
@@ -194,6 +195,7 @@
                 return `<tr><td style="font-family:'JetBrains Mono',monospace;font-size:0.8rem;">${data}</td><td><strong>${esc(l.usuario)}</strong></td><td>${esc(l.secao)}</td><td class="${classAcao}">${esc(l.acao)}</td><td>${esc(l.detalhes)}</td></tr>`;
             }).join('');
             tbody.innerHTML = htmlRows;
+            rotularTabela('tabela-logs');
         }
 
         document.getElementById('date-display').innerText = new Date().toLocaleDateString('pt-BR', {weekday:'short', day:'2-digit', month:'short', year:'numeric'});
@@ -207,6 +209,8 @@
         window.switchTab = function(tabId) {
             fecharSidebarMobile();
             if (document.getElementById('visitantes').classList.contains('active')) { pararCamera(); }
+            // Trocou de aba → começa do topo (senão abria na altura em que a anterior estava rolada)
+            if ((document.querySelector('.section.active')?.id || '') !== tabId) rolarParaTopo();
             document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
             document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
             document.getElementById(tabId).classList.add('active');
