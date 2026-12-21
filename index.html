@@ -261,25 +261,36 @@
                     <div class="page-header-left">
                         <h2>Painel</h2>
                         <p id="pn-subtitulo">Sede e demais unidades</p>
+                        <p class="pz-papel" id="pz-papel-data"></p>
                     </div>
                     <div class="page-header-acoes">
                         <label class="pn-mes-sel"><span class="sr-only">Unidade</span><select id="dash-filtro-unidade" onchange="renderizarDashboard()"><option value="">Todas as unidades</option><option>Sede</option><option>Arouche</option><option>Armênia</option><option>EFAPE</option></select></label>
-                        <label class="pn-mes-sel"><span class="sr-only">Mês do resumo</span><select id="dash-filtro-mes" onchange="this.dataset.escolhido = '1'; renderizarDashboard()"></select></label>
                         <button type="button" class="btn-sec pn-so-pc" onclick="imprimirDashboard()" title="Imprimir" aria-label="Imprimir"><i class="fas fa-print" aria-hidden="true"></i></button>
-                        <button type="button" id="btn-pdf-dash" class="btn-sec" onclick="gerarPDFDashboard()">Exportar PDF</button>
+                        <button type="button" id="btn-pdf-dash" class="btn-sec" onclick="gerarPDFDashboard()">Exportar PDF<span id="pn-pdf-mes" class="pn-so-pc" hidden></span></button>
                         <button type="button" id="pn-btn-nova" class="btn-primary btn-novo" onclick="painelNovaDemanda()"><i class="fas fa-plus" aria-hidden="true"></i> Nova demanda</button>
                     </div>
                 </div>
-                <div class="pn-grade">
-                    <article class="pn-card pn-aberto" id="pn-aberto"></article>
-                    <article class="pn-card pn-mes" id="pn-mes"></article>
-                    <article class="pn-card pn-fila" id="pn-fila"></article>
-                    <article class="pn-card pn-projetos" id="pn-projetos"></article>
-                    <article class="pn-card pn-eventos" id="pn-eventos"></article>
-                    <article class="pn-card pn-crachas" id="pn-crachas"></article>
-                    <article class="pn-card pn-meses" id="pn-meses"></article>
-                    <article class="pn-card pn-servicos" id="pn-servicos"></article>
-                    <article class="pn-card pn-outros" id="pn-outros"></article>
+                <div class="pz-quadro" id="pz-quadro">
+                    <p class="pz-aviso" id="pz-aviso">Carregando as demandas...</p>
+                    <div class="pz-agora" id="pz-agora" hidden>
+                        <div class="pz-prazo">
+                            <div id="pz-resumo"></div>
+                            <div class="pz-grafico" id="pz-grafico"></div>
+                        </div>
+                        <div class="pz-fila" id="pz-fila"></div>
+                    </div>
+                    <div class="pz-periodo" id="pz-periodo" hidden>
+                        <div class="pz-periodo-topo">
+                            <h3 class="pn-titulo">Desempenho</h3>
+                            <label class="pn-mes-sel"><span class="sr-only">Período do desempenho</span><select id="dash-filtro-mes" onchange="this.dataset.escolhido = '1'; renderizarDashboard()"></select></label>
+                            <span class="pz-papel" id="pz-periodo-papel"></span>
+                        </div>
+                        <div class="pz-numeros" id="pz-numeros"></div>
+                        <div class="pz-detalhe">
+                            <div id="pz-meses"></div>
+                            <div id="pz-servicos"></div>
+                        </div>
+                    </div>
                 </div>
             </section>
 

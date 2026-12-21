@@ -2,7 +2,7 @@
         // ETAPA 3: PROJETOS. Quadro por fase, lista, página do projeto
         // (etapas, demandas vinculadas, dados e documentos), formulário no
         // painel lateral e janela para vincular demandas. Também a barra
-        // de atalhos do celular e o cartão de projetos no Painel.
+        // de atalhos do celular.
         // ════════════════════════════════════════════════════════════════
         (function () {
             const FASES = [
@@ -312,19 +312,6 @@
                 sel.innerHTML = '<option value="">Sem projeto</option>' + opcoes.map(p => `<option value="${p.id}">${esc(p.nome)}</option>`).join('');
             };
             const pode_ver = () => pode('projetos', 'ver');
-
-            // ── Painel: projetos em andamento ──
-            window._pnCardProjetos = function () {
-                const el = $('pn-projetos'); if (!el) return;
-                if (!pode_ver() || typeof projetos === 'undefined') { el.innerHTML = ''; return; }
-                const ativos = projetosAtivos().sort((a, b) => FASES.findIndex(f => f[0] === b.fase) - FASES.findIndex(f => f[0] === a.fase)).slice(0, 4);
-                el.innerHTML = `<div class="pn-topo"><h3 class="pn-titulo">Projetos em andamento</h3><button type="button" class="pn-link" onclick="switchTab('projetos')">Ver todos</button></div>
-                    <p class="pn-desc">Frentes com etapas e demandas vinculadas.</p>
-                    <div class="pn-lista">${ativos.map(p => { const a = etapaAtual(p); return `<button type="button" class="pn-proj" onclick="switchTab('projetos'); abrirProjeto(${p.id})">
-                        <span class="pn-proj-topo"><b>${esc(p.nome)}</b><span>${esc(p.fase || 'Planejamento')}</span></span>
-                        <span class="pn-proj-etapa">${esc(progresso(p).total ? textoEtapa(p) : (a ? a.e.nome : 'Sem etapas definidas'))}</span>
-                        ${(p.etapas || []).length ? `<span class="pj-seg" aria-hidden="true">${segmentos(p)}</span>` : ''}</button>`; }).join('') || `<p class="pn-vazio">Nenhum projeto em andamento.${podeEditar() ? ' <button type="button" class="pn-link" onclick="switchTab(\'projetos\'); novoRegistro(\'projetos\')">Criar um projeto</button>' : ''}</p>`}</div>`;
-            };
 
             // ── Barra de atalhos do celular ──
             function montarBarra() {

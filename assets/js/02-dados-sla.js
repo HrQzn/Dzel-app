@@ -85,11 +85,12 @@
             const dt = new Date(d.data_fim);
             return isNaN(dt.getTime()) ? null : dt;
         }
-        // Horas úteis entre dois instantes — conta apenas seg–sex (exclui sáb/dom)
-        function horasUteis(inicio, fim) {
+        // Horas úteis entre dois instantes — conta apenas seg–sex (exclui sáb/dom).
+        // Intervalo maior que maxDias é tratado como data digitada errada (null).
+        function horasUteis(inicio, fim, maxDias = 400) {
             if (!(inicio instanceof Date) || !(fim instanceof Date)) return null;
             if (isNaN(inicio) || isNaN(fim) || fim <= inicio) return null;
-            if ((fim - inicio) > 1000*60*60*24*400) return null; // ignora spans absurdos (dado ruim)
+            if ((fim - inicio) > 1000*60*60*24*maxDias) return null;
             let totalMs = 0;
             let cursor = new Date(inicio);
             while (cursor < fim) {
@@ -125,10 +126,11 @@
             if (!ini) return null;
             return horasUteis(_parseAbertura(d), ini);
         }
-        // Idade (abertas) em horas úteis até agora
+        // Idade (abertas) em horas úteis até agora. O limite é de 10 anos: com 400 dias,
+        // a demanda mais antiga da fila deixaria de aparecer como atrasada
         function idadeAberta(d) {
             if (d.status === 'Concluído') return null;
-            return horasUteis(_parseAbertura(d), DateUtils.getNowBRT());
+            return horasUteis(_parseAbertura(d), DateUtils.getNowBRT(), 3650);
         }
         // Formata duração em horas úteis → "Xh" ou "X,Xd" (dias úteis)
         function formatarDuracao(horas) {

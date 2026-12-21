@@ -205,7 +205,7 @@
                 el.dataset.id = d.id;
                 const pri = d.prioridade || 'Baixa';
                 const st = d.status || 'Pendente';
-                const serv = (_PN_SERVICOS[(d.contratada || '').trim().toUpperCase()] || [(d.contratada || '').trim() || '-'])[0];
+                const serv = _PN_SERVICOS[(d.contratada || '').trim().toUpperCase()] || (d.contratada || '').trim() || '-';
                 const meta = metaSLA(d);
                 const abertaEm = d.data ? `${d.data.slice(8, 10)}/${d.data.slice(5, 7)}/${d.data.slice(0, 4)}${hora(d.hora) ? ', às ' + hora(d.hora) : ''}` : '-';
                 const linhas = [['Serviço', esc(serv)], ['Aberta em', abertaEm], ['Prazo de SLA', meta === 24 ? '1 dia útil' : Math.round(meta / 24) + ' dias úteis']];
