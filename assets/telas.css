@@ -482,7 +482,7 @@ html.detalhe-aberto, html.detalhe-aberto body { overflow: hidden; }
 .detalhe-rodape { display: flex; gap: 10px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--t-borda-1); background: var(--t-fundo); }
 .detalhe-rodape button { flex: 1; height: 52px; border-radius: 12px; font: 700 0.95rem 'Plus Jakarta Sans', sans-serif; cursor: pointer; }
 .detalhe-rodape .sec { background: transparent; border: 1px solid var(--t-borda-3); color: var(--t-texto); }
-.detalhe-rodape .pri { background: var(--t-roxo); border: 0; color: #fff; }
+.detalhe-rodape .pri { justify-content: center; background: var(--t-roxo); border: 0; color: #fff; }
 .detalhe-rodape .pri:disabled { opacity: 0.6; }
 @media (min-width: 901px) { .detalhe { left: auto; width: 440px; border-left: 1px solid var(--t-borda-1); box-shadow: -16px 0 48px var(--t-sombra-forte); } }
 @media print { .detalhe { display: none !important; } }
