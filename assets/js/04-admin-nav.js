@@ -42,8 +42,9 @@
             else { showToast('Usuário atualizado!', 'success'); cancelarEdicaoUsuario(); carregarUsuarios(); fecharPainel({ salvo: true }); registrarLog('Edição', 'Usuários', `Atualizou permissões do usuário ID: ${id}`); }
         }
 
-        function editarUsuario(userStr) {
-            const u = JSON.parse(decodeURIComponent(userStr));
+        function editarUsuario(id) {
+            const u = appUsers.find(x => x.usr_id === id);
+            if (!u) return;
             const meta = u.usr_meta || {};
             document.getElementById('edit-user-id').value = u.usr_id;
             document.getElementById('titulo-user-form').innerHTML = '<i class="fas fa-edit"></i> Editando Usuário';
@@ -110,10 +111,9 @@
                 const meta = u.usr_meta || {};
                 const tipo = meta.is_admin ? celPill('Admin', 'roxo') : celPill('Operador', 'neutro');
                 const lastLogin = u.usr_last_login ? celQuando(u.usr_last_login) + '/' + new Date(u.usr_last_login).getFullYear() : 'Nunca entrou';
-                const userStr = encodeURIComponent(JSON.stringify(u));
                 const perms = meta.permissoes || {};
                 const nMods = Object.keys(perms).filter(m => perms[m] && perms[m].ver === true).length;
-                return `<tr><td><div class="cel-pessoa"><span class="cel-avatar" aria-hidden="true">${celIniciais(meta.nome || u.usr_email)}</span>${celDuas('<b>' + esc(meta.nome || '-') + '</b>', esc(u.usr_email))}</div></td><td>${tipo}</td><td>${meta.is_admin ? 'Todos' : nMods === 1 ? '1 módulo' : nMods + ' módulos'}</td><td class="cel-tempo">${lastLogin}</td><td><button onclick="editarUsuario('${userStr}')" class="action-btn btn-edit" title="Editar" aria-label="Editar registro"><i class="fas fa-pen" aria-hidden="true"></i></button><button onclick="excluirUsuario('${u.usr_id}', '${escJs(u.usr_email)}')" class="action-btn btn-delete" title="Excluir" aria-label="Excluir registro"><i class="fas fa-trash" aria-hidden="true"></i></button></td></tr>`;
+                return `<tr><td><div class="cel-pessoa"><span class="cel-avatar" aria-hidden="true">${celIniciais(meta.nome || u.usr_email)}</span>${celDuas('<b>' + esc(meta.nome || '-') + '</b>', esc(u.usr_email))}</div></td><td>${tipo}</td><td>${meta.is_admin ? 'Todos' : nMods === 1 ? '1 módulo' : nMods + ' módulos'}</td><td class="cel-tempo">${lastLogin}</td><td><button onclick="editarUsuario('${escJs(u.usr_id)}')" class="action-btn btn-edit" title="Editar" aria-label="Editar registro"><i class="fas fa-pen" aria-hidden="true"></i></button><button onclick="excluirUsuario('${escJs(u.usr_id)}', '${escJs(u.usr_email)}')" class="action-btn btn-delete" title="Excluir" aria-label="Excluir registro"><i class="fas fa-trash" aria-hidden="true"></i></button></td></tr>`;
             }).join('');
             tbody.innerHTML = htmlRows;
             rotularTabela('tabela-usuarios-app');

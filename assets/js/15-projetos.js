@@ -42,7 +42,7 @@
                 const a = etapaAtual(p);
                 return a ? (a.fim ? 'Todas as etapas concluídas' : `Etapa ${a.i + 1} de ${(p.etapas || []).length}: ${a.e.nome}`) : 'Sem etapas definidas';
             }
-            const segmentos = p => (p.etapas || []).map(e => `<i class="${e.status}"></i>`).join('');
+            const segmentos = p => (p.etapas || []).map(e => `<i class="${esc(e.status)}"></i>`).join('');
             const nomeContrato = id => (id && typeof window.nomeContrato === 'function') ? window.nomeContrato(id) : '';
             window.projetosAtivos = () => (typeof projetos !== 'undefined' ? projetos : []).filter(p => p.fase !== 'Concluído');
 
@@ -103,7 +103,7 @@
                         <div class="page-header-acoes">${ed ? `<label class="pj-fase-sel"><span class="sr-only">Fase do projeto</span><select data-pj-fase>${FASES.map(([f]) => `<option ${f === p.fase ? 'selected' : ''}>${f}</option>`).join('')}</select></label>
                             <button type="button" class="btn-sec" data-pj-editar>Editar projeto</button>
                             <button type="button" class="btn-primary btn-novo" data-pj-vincular><i class="fas fa-link" aria-hidden="true"></i> Vincular demanda</button>` : ''}</div></div>
-                    ${(p.etapas || []).length ? `<ol class="pj-passos">${p.etapas.map((e, i) => `<li class="${e.status}"><button type="button" data-pj-etapa="${i}" ${ed ? '' : 'disabled'} title="${ed ? (e.status === 'atual' ? 'Marcar como concluída e seguir' : 'Tornar esta a etapa atual') : ''}">
+                    ${(p.etapas || []).length ? `<ol class="pj-passos">${p.etapas.map((e, i) => `<li class="${esc(e.status)}"><button type="button" data-pj-etapa="${i}" ${ed ? '' : 'disabled'} title="${ed ? (e.status === 'atual' ? 'Marcar como concluída e seguir' : 'Tornar esta a etapa atual') : ''}">
                         <span class="pj-n">${e.status === 'feita' ? '<i class="fas fa-check" aria-hidden="true"></i>' : i + 1}</span><span><b>${esc(e.nome)}</b><small>${e.status === 'feita' ? 'concluída' : e.status === 'atual' ? 'etapa atual' : ''}</small></span></button></li>`).join('')}</ol>` : ''}
                     <div class="pj-grade">
                         <div class="pj-principal">

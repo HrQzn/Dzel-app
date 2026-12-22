@@ -13,6 +13,7 @@ autorização. Aplique em ordem numérica; para reverter, rode o rollback de mes
 | 002 | `migrations/002_restrict_profiles_read.sql` | LGPD: cada usuário lê apenas o próprio perfil. | ✅ |
 | 003 | `migrations/003_criar_exige_editar.sql` | Criar registros exige "Editar" da área. | ✅ |
 | 004 | `migrations/004_ler_exige_ver.sql` | Ler registros exige "Ver" da área. | ✅ |
+| 005 | `migrations/005_criar_demanda_na_propria_area.sql` | Criar demanda exige "Editar" na área da própria demanda. | ✅ |
 
 ## ⚠️ Sobre os rollbacks
 
@@ -49,3 +50,9 @@ Quem tem só Predial, Ar ou Limpeza lê as demandas da própria área. Quem deci
 a função `areas_da_demanda`, que repete `getCategoriaDemanda`
 (`assets/js/02-dados-sla.js`): se mudar uma, mude a outra. Os arquivos anexados seguem a
 mesma regra.
+
+### 005 — Criar demanda na própria área
+Antes: quem tinha "Editar" só em Predial, Ar ou Limpeza conseguia, por fora da tela,
+criar demanda de outra área. Depois: cria só as da própria área; administrador e quem
+tem "Editar" em Demandas (Geral) criam qualquer uma. Usa a função da 004: para voltar,
+rode primeiro o rollback da 005 e depois o da 004.
