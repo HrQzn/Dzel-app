@@ -691,10 +691,8 @@ html.detalhe-aberto, html.detalhe-aberto body { overflow: hidden; }
 #app-content .tabela-refinada td.col-cel-acoes { display: none; }
 
 @media (max-width: 900px) {
-    /* Cabeçalho da lista no celular: só o botão de nova demanda, na largura toda. Importar, exportar e densidade ficam no computador */
+    /* Demandas no celular: importar, exportar e densidade ficam no computador */
     #demandas #btn-import-demanda { display: none !important; }
-    #demandas .page-header-acoes, #predial .page-header-acoes, #ar .page-header-acoes, #limpeza .page-header-acoes { width: 100%; }
-    #app-content :is(#demandas, #predial, #ar, #limpeza) .page-header-acoes .btn-novo { width: 100%; height: 46px; justify-content: center; }
     .lista-densidade, #app-content .lista-ferramentas .btn-excel { display: none !important; }
     /* Cartão com ação */
     #app-content .tabela-refinada tbody tr {
@@ -949,4 +947,158 @@ html.detalhe-aberto, html.detalhe-aberto body { overflow: hidden; }
 }
 @media screen and (min-width: 600px) and (max-width: 900px) {
     #app-content .tabela-cartoes tbody { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   CELULAR (até 900px): UM FORMATO SÓ PARA FORMULÁRIOS E ABAS
+
+   Formulários: nome em cima de cada campo, campo na largura toda, todos
+   da mesma altura, e dentro dele só o exemplo (data-cel, trocado por
+   textosDoCelular() em 12-menu-paineis.js). Só dividem a linha os pares
+   curtos marcados com .meio (data e horário, sala e ramal).
+   Abas: botão principal na largura toda, números sem casa vazia, busca,
+   filtros pequenos (.filtro-chip) e a lista, como em Demandas.
+
+   No computador .campo e .filtro-chip não ocupam lugar (display: contents) e
+   tudo continua como era.
+   ════════════════════════════════════════════════════════════════ */
+.campo, .lista-chips > .filtro-chip { display: contents; }
+.campo > span:first-child, .lista-chips > .filtro-chip > span { display: none; }
+
+@media screen and (max-width: 900px) {
+    /* ---- Formulários: a grade ---- */
+    .painel-corpo :is(.form-grid, .ex-grade) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; margin: 0; padding: 0; border: 0; }
+    .painel-corpo :is(.form-grid, .ex-grade) > * { min-width: 0; }
+    .painel-corpo form > :is(.campo, .form-grid) + :is(.form-grid, .ex-grade) { margin-top: 16px; }
+    .painel-corpo :is(.form-grid, .ex-grade):has(+ .btn-container) { margin-bottom: 20px; }
+
+    /* ---- Nome em cima, campo embaixo ---- */
+    .painel-corpo :is(.campo, .ex-campo) { display: flex; flex-direction: column; gap: 6px; font-size: 0.8rem; font-weight: 600; line-height: 1.35; color: var(--t-texto-2); }
+    .painel-corpo .campo > span:first-child { display: block; }
+    .painel-corpo .campo small { font-weight: 500; color: var(--t-texto-4); }
+    .painel-corpo .form-grid > div:not(.checkbox-wrapper) > label[style] { margin-bottom: 6px; font-size: 0.8rem !important; line-height: 1.35; letter-spacing: 0; }
+    .painel-corpo .campo:has(> [style*="display: none"], > [style*="display:none"]) { display: none; }   /* Status e senha só aparecem em alguns momentos */
+
+    .painel-corpo :is(input:not(:where([type="checkbox"], [type="radio"], [type="file"])), select, textarea) { width: 100%; min-width: 0; height: 48px; margin: 0; padding: 0 14px; border-radius: 10px; font-size: 16px; }
+    .painel-corpo textarea { height: auto; min-height: 96px; padding: 12px 14px; line-height: 1.45; }
+    .painel-corpo select { padding-right: 36px; background-position: right 14px center; text-transform: none; }
+    :is(.painel-corpo, .janela) ::placeholder { font-size: 0.95rem; text-transform: none; }
+    .painel-corpo [id$="-encerramento-wrap"] input { border: 1.5px solid var(--t-borda-3) !important; border-radius: 10px !important; }
+    .painel-corpo [id$="-encerramento-wrap"] label > i { display: none; }
+    .painel-corpo [id$="-encerramento-wrap"] small { display: block; margin-top: 6px; }
+
+    /* ---- Marcar, escolher entre dois e foto: a mesma caixa dos campos ---- */
+    .painel-corpo :is(.form-grid, .ex-grade) > :is(.checkbox-wrapper, .ex-check) { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border: 1.5px solid var(--t-borda-3) !important; border-radius: 10px; background: var(--t-base) !important; font-size: 0.92rem; font-weight: 600; color: var(--t-texto); }
+    .painel-corpo .checkbox-wrapper > label { flex: 1; padding: 12px 0; font-size: inherit; font-weight: 600; color: var(--t-texto) !important; }
+    .painel-corpo .checkbox-wrapper > label > i { margin-right: 4px; color: var(--t-roxo-texto); }
+    :is(#app-content, .painel-corpo) :is(.form-grid, .ex-grade) :is(.checkbox-wrapper, .ex-check) > input[type="checkbox"] { flex: none; width: 20px; height: 20px; }
+    .painel-corpo .tipo-selector { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; height: 48px; margin: 0; padding: 3px; border: 1.5px solid var(--t-borda-3); border-radius: 10px; }
+    .painel-corpo .radio-label { justify-content: center; padding: 0 6px; border-radius: 7px; font-size: 0.9rem; }
+    .painel-corpo .radio-label > span { font-weight: 600 !important; color: var(--t-texto-2) !important; }
+    .painel-corpo .radio-label:has(input:checked) { background: var(--t-ativo); }
+    .painel-corpo .radio-label:has(input:checked) > span { color: var(--t-texto) !important; }
+    .painel-corpo .foto-container { flex-flow: row wrap; gap: 12px; margin: 0; padding: 12px; border: 1.5px dashed var(--t-borda-3); border-radius: 10px; }
+    .painel-corpo .foto-preview { width: 60px; height: 60px; margin: 0; border-width: 2px; box-shadow: none; }
+    .painel-corpo #webcam-video { flex: 1 1 100%; max-width: none; border-width: 0; }
+    .painel-corpo .cam-controls { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); gap: 8px; margin: 0; }
+    .painel-corpo .cam-controls i, .painel-form .btn-container > button > i { margin-right: 5px; }
+    .painel-corpo .cam-controls > * { min-height: 44px; padding: 0 6px !important; border-radius: 10px; font: 600 0.82rem/42px 'Plus Jakarta Sans', sans-serif !important; text-align: center; white-space: nowrap; }
+
+    /* ---- Permissões do usuário: cabem na largura, sem rolar de lado ---- */
+    .painel-corpo .table-container { width: 100%; margin: 0; }
+    .painel-corpo .perm-table { min-width: 0; table-layout: fixed; }
+    .painel-corpo .perm-table :is(th, td) { padding: 9px 2px; }
+    .painel-corpo .perm-table th { font-size: 0.68rem; }
+    .painel-corpo .perm-table :is(th, td):first-child { width: 32%; padding-left: 12px; text-align: left; }
+    .painel-corpo .perm-table :is(th, td):last-child { padding-right: 5px; }
+    .painel-corpo .perm-table td input[type="checkbox"] { width: 20px; height: 20px; }
+
+    /* ---- Topo e rodapé do formulário ---- */
+    .painel-cabecalho h2 { color: var(--t-texto) !important; line-height: 1.3; }
+    .painel-form .btn-container { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+    .painel-form .btn-container > button { width: 100%; min-width: 0; min-height: 48px; padding: 0 12px; }
+    .painel-form .btn-container > .ct-excluir { grid-column: 1 / -1; min-height: 40px; margin: 0; }
+    body:has(.painel-form.aberto) .toast-container { bottom: 88px; }   /* o aviso não cobre Cancelar e Salvar */
+
+    /* ---- Janelas pequenas (saída, conclusão, datas, avaliação, O.S.): o mesmo campo e o mesmo rodapé ---- */
+    .janela label { font-weight: 600 !important; color: var(--t-texto-2) !important; }
+    .janela :is(label, button) > i { display: none; }
+    .janela :is(input, select, textarea) { height: 48px; padding: 0 14px; border-radius: 10px; }
+    .janela textarea { height: auto; padding: 12px 14px; }
+    .janela [id^="btn-acao-"] { min-height: 48px; padding: 0 8px !important; white-space: nowrap; }
+    .janela .btn-container, .janela:has(> button + button) { display: grid; grid-template-columns: 1fr 2fr; column-gap: 10px; }
+    .janela:has(> button + button) > * { grid-column: 1 / -1; min-width: 0; }
+    .janela :is(.btn-primary, .btn-cancel, .btn-sec), .janela > button { width: 100%; min-height: 48px !important; margin: 0 !important; padding: 0 8px !important; border-radius: 10px !important; font-size: 0.9rem !important; }
+    .janela .btn-primary, .janela:has(> button + button) > button { order: 1; grid-column: 2; }
+    .janela:has(> button + button) > button:last-child { order: 0; grid-column: 1; }
+
+    /* ---- Abas: botão principal na largura toda; importar vira ícone ao lado ---- */
+    .section:not(#dashboard) > .page-header { gap: 12px; margin-bottom: 14px; }
+    .section:not(#dashboard) > .page-header > :is(.page-header-left, .page-header-acoes) { width: 100%; }
+    .section:not(#dashboard) > .page-header > .page-header-acoes { flex-wrap: nowrap; }
+    .section:not(#dashboard) > .page-header .btn-novo { flex: 1; height: 46px; justify-content: center; }
+    .section:not(#dashboard) > .page-header [id^="btn-import-"] { order: 1; flex: none !important; justify-content: center; gap: 0; width: 46px; height: 46px; padding: 0 !important; font-size: 0; }
+    .section:not(#dashboard) > .page-header [id^="btn-import-"] i { font-size: 1.05rem; }
+    .pj-topo .pj-visao { flex: none; height: 46px; }
+    .pj-topo .pj-visao button { height: 100%; }
+
+    /* ---- Números: 2, 3, 4 ou 5 casas, sempre preenchendo as linhas ---- */
+    .dashboard-panel { grid-template-columns: repeat(6, minmax(0, 1fr)); margin-bottom: 16px; }
+    .metric-card, .metric-card:hover { grid-column: span 3; padding: 11px 6px 11px 12px; }
+    .metric-card:first-child:is(:nth-last-child(3), :nth-last-child(5)), .metric-card:first-child:is(:nth-last-child(3), :nth-last-child(5)) ~ .metric-card { grid-column: span 2; }
+    .metric-card:first-child:nth-last-child(5) ~ .metric-card:nth-child(n + 4) { grid-column: span 3; }
+    .metric-info { min-width: 0; }
+    .metric-info h3 { margin-bottom: 2px; font-size: 0.73rem; line-height: 1.35; }
+    .metric-info p { font-size: 1.35rem; line-height: 1.25; }
+
+    /* ---- Busca e filtros ---- */
+    .section:not(#dashboard) > .card, .ev-grade > .card:not(.ev-agenda) { padding: 0; border: 0; border-radius: 0; background: transparent; }
+    #app-content .table-container.tc-cartoes { width: 100%; margin: 0; }
+    #app-content .filter-container { flex-flow: row wrap; align-items: stretch; gap: 10px 8px; margin-bottom: 14px; }
+    #app-content .filter-group { min-width: 0; }
+    #app-content .filtro-busca { position: relative; flex: 1 1 calc(100% - 56px); }
+    .filtro-busca::before { content: '\f002'; position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font: 900 0.8rem/1 'Font Awesome 6 Free'; color: var(--t-texto-4); pointer-events: none; }
+    .lista-busca i { left: 14px; font-size: 0.8rem; }
+    #app-content :is(.filtro-busca, .lista-busca) input { width: 100%; height: 46px; padding: 0 12px 0 38px; border-radius: 10px; font-size: 16px; text-transform: none; }
+    #app-content :is(.filtro-busca, .lista-busca) input::placeholder { font-size: 0.88rem; }
+    #app-content .filter-container .btn-excel { order: 1; flex: none; justify-content: center; gap: 0; width: 46px; height: 46px; margin: 0; padding: 0; border-radius: 10px; font-size: 0; }
+    #app-content .filter-container .btn-excel i { font-size: 1.05rem; }
+
+    /* .filtro-chip: vazio mostra o nome do filtro; em uso mostra o valor, em laranja (classe ativo, em 01-core.js).
+       No mês e no dia o campo fica por cima, transparente: tocar em qualquer ponto abre o calendário do aparelho. */
+    #app-content .filtro-chip { order: 2; position: relative; display: flex; flex: 1 1 0; flex-direction: row; align-items: center; gap: 0; min-width: max-content; height: 40px; border: 1px dashed var(--t-borda-3); border-radius: 10px; color: var(--t-texto-3); }
+    #app-content .filtro-chip.ativo { border-style: solid; border-color: var(--t-roxo-texto); background: var(--t-sel); color: var(--t-texto); }
+    #app-content .filtro-chip:focus-within { outline: 2px solid var(--t-roxo-texto); outline-offset: 2px; }
+    #app-content .filtro-chip > :is(label, span) { display: block; padding: 0 32px 0 13px; font-size: 0.82rem; font-weight: 600; color: inherit; white-space: nowrap; }
+    #app-content .filtro-chip > :is(input, select) { width: 100%; height: 100%; min-height: 0; padding: 0 32px 0 13px; border: 0; border-radius: 10px; outline: 0; box-shadow: none; background-color: transparent; font-size: 0.82rem; font-weight: 600; color: inherit; text-transform: none; }
+    #app-content .filtro-chip:not(.ativo) > input { position: absolute; inset: 0; opacity: 0; }
+    #app-content .filtro-chip.ativo > input { width: auto; flex: 1; }
+    #app-content .filtro-chip > input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
+    #app-content .filtro-chip:has(> input)::after { content: ''; position: absolute; right: 13px; top: 50%; width: 7px; height: 7px; margin-top: -6px; border: solid var(--t-texto-4); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); pointer-events: none; }
+    #app-content :is(.filtro-busca, .filtro-chip:has(> select), .filtro-chip.ativo) > :is(label, span) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+    #app-content .lista-chips > .filtro-chip { flex: none; }
+    #app-content .lista-chip { height: 40px; min-height: 40px; border-radius: 10px; font-size: 0.82rem; }
+
+    /* ---- Auditoria: os filtros são campos, com o nome em cima ---- */
+    .aud-filtros label { font-size: 0.8rem; color: var(--t-texto-2); }
+    .aud-filtros :is(input, select) { height: 46px; border-radius: 10px; font-size: 16px; }
+}
+/* Telefone: um campo por linha, menos os pares curtos. No tablet continuam dois por linha. */
+@media screen and (max-width: 599px) {
+    .painel-corpo :is(.form-grid, .ex-grade) > * { grid-column: 1 / -1; }
+    .painel-corpo :is(.form-grid, .ex-grade) > .meio { grid-column: auto; }
+}
+@media screen and (max-width: 380px) {
+    header h1 { font-size: 0.74rem; }
+    header h1 i.fa-building { display: none; }
+    #app-content .tabela-cartoes td[data-label]::before { letter-spacing: 0; }
+}
+@media screen and (max-width: 345px) {
+    .painel-corpo :is(.form-grid, .ex-grade) > .meio { grid-column: 1 / -1; }
+    .painel-corpo .perm-table th { font-size: 0.64rem; }
+    .painel-corpo .perm-table :is(th, td):first-child { width: 28%; padding-left: 8px; }
+    .painel-corpo .perm-table :is(th, td):last-child { padding-right: 2px; }
+    .metric-card:first-child:nth-last-child(3), .metric-card:first-child:nth-last-child(3) + .metric-card { grid-column: span 3; }
+    .metric-card:first-child:nth-last-child(3) ~ .metric-card:last-child { grid-column: 1 / -1; }
+    .pagination-controls { gap: 3px; }
 }

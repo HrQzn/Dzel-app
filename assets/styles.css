@@ -574,13 +574,6 @@
             }
 
             /* Cards e grids — empilhar */
-            .dashboard-panel {
-                grid-template-columns: repeat(2, 1fr);
-                gap: 0.75rem;
-            }
-            .metric-card { padding: 1rem; }
-            .metric-info p { font-size: 1.6rem; }
-
             .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 0.75rem; }
             .kpi-card { padding: 1rem; }
             .kpi-card-value { font-size: 1.6rem; }
@@ -590,77 +583,8 @@
             .chart-wrapper-dnut { height: 180px; max-width: 220px; }
             .stats-grid { grid-template-columns: repeat(2, 1fr); }
 
-            /* ======== FORMS — MOBILE FIX ======== */
-            .form-grid {
-                grid-template-columns: 1fr 1fr;
-                gap: 0.65rem;
-            }
-            .form-grid > * { min-width: 0; }
-
-            .form-grid > div:not(.btn-container):not(.checkbox-wrapper):not(.tipo-selector):not(#container-permissoes):not(#container-status-veiculo) {
-                display: flex;
-                flex-direction: column;
-            }
-            .form-grid > div:not(.btn-container):not(.checkbox-wrapper):not(.tipo-selector):not(#container-permissoes):not(#container-status-veiculo) > label {
-                font-size: 0.72rem !important;
-                font-weight: 700 !important;
-                color: var(--text-secondary) !important;
-                margin-bottom: 4px;
-                letter-spacing: 0.2px;
-            }
-            .form-grid > div:not(.btn-container):not(.checkbox-wrapper):not(.tipo-selector):not(#container-permissoes):not(#container-status-veiculo) > input,
-            .form-grid > div:not(.btn-container):not(.checkbox-wrapper):not(.tipo-selector):not(#container-permissoes):not(#container-status-veiculo) > select {
-                flex: 1;
-            }
-
-            .form-grid textarea,
-            .form-grid input[style*="grid-column"],
-            .form-grid [style*="grid-column: 1 / -1"],
-            .form-grid [style*="grid-column:1/-1"] { grid-column: 1 / -1; }
-
-            .form-grid > [style*="grid-column:span 2"],
-            .form-grid > [style*="grid-column: span 2"] { grid-column: 1 / -1; }
-
-            .form-grid input[type="text"],
-            .form-grid input[type="number"],
-            .form-grid input[type="search"],
-            .form-grid input[type="date"],
-            .form-grid input[type="time"],
-            .form-grid input[type="month"],
-            .form-grid input[type="datetime-local"],
-            .form-grid input[type="password"],
-            .form-grid input[type="email"],
-            .form-grid input[list],
-            .form-grid select {
-                height: 46px;
-                min-height: 46px;
-                padding: 0 0.75rem;
-                font-size: 16px;
-                border-radius: var(--radius-sm);
-                -webkit-appearance: none;
-                appearance: none;
-            }
-            .form-grid select {
-                background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='7'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2394a3b8' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
-                background-repeat: no-repeat;
-                background-position: right 12px center;
-                padding-right: 32px;
-            }
-            .form-grid input::placeholder { font-size: 0.82rem; }
-
             .btn-container { flex-wrap: wrap; }
             .btn-container button { flex: 1 1 auto; min-width: 120px; min-height: 46px; font-size: 0.9rem; }
-
-            /* ======== FILTROS — MOBILE ======== */
-            .filter-container { padding: 0.75rem; gap: 0.5rem; flex-direction: column; }
-            .filter-group { min-width: 100%; }
-            .filter-group input,
-            .filter-group select {
-                height: 42px;
-                min-height: 42px;
-                font-size: 16px;
-            }
-            .btn-excel { width: 100%; justify-content: center; height: 42px; }
 
             /* ======== TABELAS — MOBILE ======== */
             .table-container {
@@ -687,16 +611,6 @@
             .page-header-left h2 { font-size: 1.15rem; }
             .page-header-left p { font-size: 0.78rem; }
 
-            /* Tipo selector */
-            .tipo-selector { gap: 0.5rem; padding: 0.65rem 0.75rem; }
-            .radio-label { padding: 6px 12px; font-size: 0.82rem; }
-
-            /* Checkbox wrapper */
-            .checkbox-wrapper { padding: 0.65rem 0.75rem; grid-column: 1 / -1; }
-
-            /* Foto container */
-            .foto-container { padding: 0.85rem; }
-
             /* Perm table */
             .perm-table { min-width: 500px; }
 
@@ -714,13 +628,8 @@
 
         /* Tela muito pequena (< 400px) */
         @media screen and (max-width: 400px) {
-            .dashboard-panel { grid-template-columns: 1fr 1fr; }
             .kpi-grid { grid-template-columns: 1fr; }
             header h1 { font-size: 0.78rem; }
-            .metric-info p { font-size: 1.4rem; }
-            .form-grid { grid-template-columns: 1fr !important; }
-            .form-grid > [style*="grid-column:span 2"],
-            .form-grid > [style*="grid-column: span 2"] { grid-column: 1 / -1; }
             main { padding: 0.75rem; }
             .card { padding: 0.85rem; }
         }

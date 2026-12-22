@@ -19,7 +19,7 @@
         (function () {
             const opc = (lista) => lista.map(o => `<option>${o}</option>`).join('');
             const sel = (col, rot, lista, vazio) => `<label class="ex-campo"><span>${rot}</span><select data-col="${col}">${vazio ? `<option value="">${vazio}</option>` : ''}${opc(lista)}</select></label>`;
-            const txt = (col, rot, ph, tipo = 'text', extra = '') => `<label class="ex-campo"><span>${rot}</span><input type="${tipo}" data-col="${col}" placeholder="${ph || ''}" ${extra}></label>`;
+            const txt = (col, rot, ph, tipo = 'text', extra = '', par = '') => `<label class="ex-campo${par}"><span>${rot}</span><input type="${tipo}" data-col="${col}" placeholder="${ph || ''}" ${extra}></label>`;
             const area = (col, rot, ph) => `<label class="ex-campo ex-largo"><span>${rot}</span><textarea data-col="${col}" rows="3" placeholder="${ph}"></textarea></label>`;
             const foto = `<div class="ex-campo ex-largo ex-foto"><span>Foto do problema <small>opcional</small></span>
                 <div class="ex-foto-linha"><a class="ex-foto-ver" target="_blank" rel="noopener" hidden><img class="ex-foto-prev" alt="Foto atual da demanda"></a>
@@ -32,10 +32,10 @@
                 demandas: DEMANDA, predial: DEMANDA, ar: DEMANDA, limpeza: DEMANDA,
                 visitantes: sel('unidade', 'Unidade', UNIDADES),
                 veiculos: sel('unidade', 'Unidade', UNIDADES),
-                eventos: txt('hora_inicio', 'Horário de início', '', 'time') + txt('hora_fim', 'Horário de término', '', 'time')
+                eventos: txt('hora_inicio', 'Horário de início', '', 'time', '', ' meio') + txt('hora_fim', 'Horário de término', '', 'time', '', ' meio')
                     + txt('chamado', 'Chamado', 'Nº do chamado no CRM') + txt('unidade_solicitante', 'Unidade solicitante', 'Ex.: SUPED')
                     + txt('ramal', 'Ramal', 'Ramal de contato', 'text', 'inputmode="numeric"') + txt('layout', 'Layout', 'Ex.: auditório, mesas em U')
-                    + txt('cadeiras', 'Cadeiras', 'Quantidade', 'number', 'min="0"') + txt('mesas', 'Mesas', 'Quantidade', 'number', 'min="0"')
+                    + txt('cadeiras', 'Cadeiras', 'Quantidade', 'number', 'min="0"', ' meio') + txt('mesas', 'Mesas', 'Quantidade', 'number', 'min="0"', ' meio')
                     + txt('audiovisual', 'Audiovisual', 'Ex.: microfone, projetor, som')
                     + `<label class="ex-check"><input type="checkbox" data-col="suporte_tecnico"> Suporte técnico no evento</label>`
                     + `<p class="ex-conflito ex-largo" role="status" hidden></p>`,

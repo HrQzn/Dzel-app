@@ -109,8 +109,12 @@
             const tipo = document.querySelector('input[name="tipoFluxo"]:checked').value;
             const btn = document.getElementById('btn-submit-veiculo');
             if (!document.getElementById('veiculo-id-edit').value) btn.innerText = "Registrar Entrada";
-            if (tipo === 'servidor') { btn.style.background = `linear-gradient(135deg, var(--servidor), #1d4ed8)`; document.getElementById('veiculo-setor').placeholder = "Setor de Origem"; }
-            else { btn.style.background = `linear-gradient(135deg, var(--visitante), #6d28d9)`; document.getElementById('veiculo-setor').placeholder = "Empresa / Setor Visitado"; }
+            btn.style.background = tipo === 'servidor' ? `linear-gradient(135deg, var(--servidor), #1d4ed8)` : `linear-gradient(135deg, var(--visitante), #6d28d9)`;
+            // O nome do campo Setor muda com o tipo: dentro dele no computador, em cima dele no celular
+            const setor = document.getElementById('veiculo-setor');
+            const nome = tipo === 'servidor' ? 'Setor de Origem' : 'Empresa / Setor Visitado';
+            if (setor.dataset.pc === undefined) setor.placeholder = nome; else setor.dataset.pc = nome;
+            setor.previousElementSibling.textContent = tipo === 'servidor' ? 'Setor de origem' : 'Empresa / Setor visitado';
         }
 
         const formVeiculo = document.getElementById('form-veiculo');
