@@ -1,5 +1,9 @@
         const supabaseUrl = 'https://cmdmjprdsxglfjvohcyp.supabase.co';
         const supabaseKey = 'sb_publishable_2kT53IwbI5_A3ag5zu_CFg_3fhWCcAr';
+        // Endereço do Worker que guarda fotos, anexos e PDFs no Cloudflare R2 (pasta worker/).
+        // O mesmo endereço precisa estar no Content-Security-Policy do index.html, em img-src e connect-src.
+        // Vazio: os arquivos vão para o Supabase, como antes, e a tela Armazenamento não aparece.
+        const ARQUIVOS_URL = '';
         const sb = supabase.createClient(supabaseUrl, supabaseKey, {
             auth: { storage: sessionStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }
         });
@@ -638,7 +642,7 @@
             carregarDados();
             iniciarRealtime();
 
-            const allTabs = ['dashboard', 'demandas', 'predial', 'limpeza', 'ar', 'visitantes', 'veiculos', 'eventos', 'auditoria', 'usuarios', 'crachas', 'ocorrencias', 'projetos', 'contratos'];
+            const allTabs = ['dashboard', 'demandas', 'predial', 'limpeza', 'ar', 'visitantes', 'veiculos', 'eventos', 'auditoria', 'usuarios', 'crachas', 'ocorrencias', 'projetos', 'contratos', 'armazenamento'];
             allTabs.forEach(t => document.getElementById('tab-' + t).classList.add('hidden-tab'));
 
             // Botão "Importar Planilha" (Demandas) — exclusivo de administradores
@@ -661,6 +665,8 @@
 
             if (userData.isAdmin) {
                 allTabs.forEach(t => document.getElementById('tab-' + t).classList.remove('hidden-tab'));
+                if (!ARQUIVOS_URL) document.getElementById('tab-armazenamento').classList.add('hidden-tab');
+                else setTimeout(() => window.avisarEspaco?.(), 2500);
                 // carregarUsuarios() agora é lazy (carregado ao abrir a aba Usuários)
                 if(!document.querySelector('.section.active')) window.switchTab('dashboard');
             } else {

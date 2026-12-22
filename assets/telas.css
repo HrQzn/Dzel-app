@@ -1131,3 +1131,24 @@ html.detalhe-aberto, html.detalhe-aberto body { overflow: hidden; }
     .metric-card:first-child:nth-last-child(3) ~ .metric-card:last-child { grid-column: 1 / -1; }
     .pagination-controls { gap: 3px; }
 }
+
+/* =====================================================================
+   ARMAZENAMENTO
+   ===================================================================== */
+#arm-conteudo { display: grid; gap: 16px; }
+.arm-barra { margin-top: 16px; }
+.arm-barra.alerta span { background: var(--t-ambar); }
+.arm-barra.cheio span { background: var(--danger); }
+.arm-aviso { margin: 12px 0 0; font-size: 0.9rem; font-weight: 600; color: var(--t-texto); }
+.arm-lista { list-style: none; margin: 14px 0 0; padding: 0; }
+.arm-lista li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px 20px; padding: 14px 0; border-top: 1px solid var(--t-linha); }
+.arm-lista b { display: block; color: var(--t-texto); font-size: 0.95rem; }
+.arm-desc { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 4px; font-size: 0.86rem; color: var(--t-texto-3); }
+#app-content .arm-desc select { text-transform: none; width: auto; margin: 0; padding: 6px 30px 6px 10px; font-size: 0.86rem; }
+.arm-previa { font-size: 0.86rem; color: var(--t-texto-3); font-variant-numeric: tabular-nums; text-align: right; }
+#app-content .arm-lista .btn-sec:disabled { opacity: 0.45; cursor: not-allowed; }
+@media (max-width: 640px) {
+    .arm-lista li { grid-template-columns: minmax(0, 1fr) auto; }
+    .arm-lista li > div { grid-column: 1 / -1; }
+    .arm-previa { text-align: left; }
+}

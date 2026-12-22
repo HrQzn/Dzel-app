@@ -1,0 +1,15 @@
+{
+    "name": "dzel-arquivos",
+    "main": "arquivos.js",
+    "compatibility_date": "2026-12-01",
+    "workers_dev": true,
+    "preview_urls": false,
+    "observability": { "enabled": true },
+    "r2_buckets": [{ "binding": "ARQUIVOS", "bucket_name": "dzel-arquivos" }],
+    // Endereço e chave pública: os mesmos que já estão em assets/js/01-core.js
+    "vars": {
+        "SUPABASE_URL": "https://cmdmjprdsxglfjvohcyp.supabase.co",
+        "SUPABASE_KEY": "sb_publishable_2kT53IwbI5_A3ag5zu_CFg_3fhWCcAr"
+    }
+    // Segredos, fora do repositório: ASSINATURA e CHAVE_BANCO
+}

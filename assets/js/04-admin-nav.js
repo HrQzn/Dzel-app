@@ -228,6 +228,7 @@
             if(tabId === 'crachas') { window.renderizarApenasCrachas(); }
             if(tabId === 'ocorrencias') { window.renderizarApenasOcorrencias(); document.getElementById('oco-data').value = DateUtils.getToInput(); }
             if(tabId === 'auditoria') { renderizarLogs(); }
+            if(tabId === 'armazenamento') { renderizarArmazenamento(); }
             if(tabId === 'usuarios' && !_usuariosCarregados) { carregarUsuarios(); }
             if(tabId === 'predial') { const brt = DateUtils.getToInput(); document.getElementById('predial-data').value = brt.slice(0, 10); document.getElementById('predial-hora').value = brt.slice(11, 16); }
             if(tabId === 'ar') { const brt = DateUtils.getToInput(); document.getElementById('ar-data').value = brt.slice(0, 10); document.getElementById('ar-hora').value = brt.slice(11, 16); }

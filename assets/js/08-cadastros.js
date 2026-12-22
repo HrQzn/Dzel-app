@@ -8,8 +8,16 @@
             const novoVisitante = { id, foto: fotoBase64 || null, nome: document.getElementById('vis-nome').value.toUpperCase(), doc: document.getElementById('vis-doc').value.toUpperCase(), empresa: document.getElementById('vis-empresa').value.toUpperCase(), contato: document.getElementById('vis-contato').value.toUpperCase(), responsavel: document.getElementById('vis-responsavel').value.toUpperCase(), finalidade: document.getElementById('vis-finalidade').value.toUpperCase(), entrada: horaEntrada, status: idEdicao ? document.getElementById('vis-status-edit').value : 'Ativo', saida: null };
             if(idEdicao) { const ant = visitantes.find(v => v.id == id); if (!novoVisitante.foto && ant && ant.foto) novoVisitante.foto = ant.foto; if (novoVisitante.status === 'Saiu' && (!ant || !ant.saida)) novoVisitante.saida = new Date().toISOString(); else if (ant && ant.saida) novoVisitante.saida = ant.saida; registrarLog('Edição', 'Visitantes', `Alterou visitante: ${novoVisitante.nome}`); }
             Object.assign(novoVisitante, await extrasDe('visitantes'));
+            const btnSalvar = document.getElementById('btn-submit-vis'); btnSalvar.disabled = true;
+            const fotoAntiga = idEdicao ? (visitantes.find(v => v.id == id) || {}).foto || null : null;
+            // Foto nova vai para o R2 e o registro guarda só o caminho
+            if (ARQUIVOS_URL && novoVisitante.foto && novoVisitante.foto.startsWith('data:')) {
+                try { const [cab, b64] = novoVisitante.foto.split(','); novoVisitante.foto = await enviarArquivo('visitantes', new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], 'visitante', { type: cab.slice(5).split(';')[0] })); }
+                catch (er) { novoVisitante.foto = fotoAntiga; showToast('A foto não foi enviada: ' + (er.message || er), 'warning', 7000); }
+            }
             const { error } = await sb.from('visitantes').upsert(novoVisitante);
-            if(error) alert('Erro: ' + error.message); else { syncSheets('visitantes', 'upsert', novoVisitante); cancelarEdicaoVisitante(); carregarDados(); fecharPainel({ salvo: true }); }
+            btnSalvar.disabled = false;
+            if(error) alert('Erro: ' + error.message); else { if (fotoAntiga && fotoAntiga !== novoVisitante.foto) apagarArquivos([fotoAntiga]); syncSheets('visitantes', 'upsert', novoVisitante); cancelarEdicaoVisitante(); carregarDados(); fecharPainel({ salvo: true }); }
         });
 
         window.editarVisitante = function(id) {
@@ -24,7 +32,7 @@
             if(v.entrada) document.getElementById('vis-entrada').value = DateUtils.isoParaInputBRT(v.entrada);
             const preview = document.getElementById('vis-preview');
             const defaultIcon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23eee'/%3E%3Cpath fill='%23ccc' d='M50 50c-13.8 0-25-11.2-25-25s11.2-25 25-25 25 11.2 25 25-11.2 25-25 25zm0 10c16.7 0 50 8.3 50 25v15H0v-15c0-16.7 33.3-25 50-25z'/%3E%3C/svg%3E";
-            if (v.foto) { preview.src = v.foto; document.getElementById('vis-foto-base64').value = v.foto; } else { preview.src = defaultIcon; document.getElementById('vis-foto-base64').value = ""; }
+            if (v.foto) { if (v.foto.startsWith('data:')) preview.src = v.foto; else { preview.src = defaultIcon; urlAnexo(v.foto).then(u => { if (u && document.getElementById('vis-foto-base64').value === v.foto) preview.src = u; }); } document.getElementById('vis-foto-base64').value = v.foto; } else { preview.src = defaultIcon; document.getElementById('vis-foto-base64').value = ""; }
             document.getElementById('titulo-form-visitante').innerHTML = '<i class="fas fa-edit"></i> Editando Visitante';
             const btn = document.getElementById('btn-submit-vis'); btn.innerText = "Salvar"; btn.style.background = "linear-gradient(135deg, var(--edit), #C2410C)";
             document.getElementById('btn-cancel-vis').style.display = "block";
@@ -34,7 +42,7 @@
         }
 
         window.deletarVisitante = async function(id) {
-            if(confirm('Excluir?')) { const item = visitantes.find(v => v.id == id); await sb.from('visitantes').delete().eq('id', id); syncSheets('visitantes','delete',{id}); registrarLog('Exclusão', 'Visitantes', `Removeu visitante: ${item ? item.nome : id}`); if(document.getElementById('visitante-id-edit').value == id) cancelarEdicaoVisitante(); carregarDados(); }
+            if(confirm('Excluir?')) { const item = visitantes.find(v => v.id == id); const { error } = await sb.from('visitantes').delete().eq('id', id); if (error) { alert('Não foi possível excluir: ' + error.message); return; } if (item && item.foto) apagarArquivos([item.foto]); syncSheets('visitantes','delete',{id}); registrarLog('Exclusão', 'Visitantes', `Removeu visitante: ${item ? item.nome : id}`); if(document.getElementById('visitante-id-edit').value == id) cancelarEdicaoVisitante(); carregarDados(); }
         }
 
         window.cancelarEdicaoVisitante = function() {
@@ -57,7 +65,6 @@
             const btnExport = document.getElementById('btn-export-visitantes');
             if (pode('visitantes', 'exportar')) btnExport.style.display = 'inline-flex'; else btnExport.style.display = 'none';
             if (!secaoVisivel('visitantes')) return;
-            const defaultIcon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23eee'/%3E%3Cpath fill='%23ccc' d='M50 50c-13.8 0-25-11.2-25-25s11.2-25 25-25 25 11.2 25 25-11.2 25-25 25zm0 10c16.7 0 50 8.3 50 25v15H0v-15c0-16.7 33.3-25 50-25z'/%3E%3C/svg%3E";
             renderPaginated({
                 tableId: 'tabela-visitantes', items: lista, colspan: 6,
                 emptyMsg: 'Nenhum visitante encontrado.',
@@ -71,10 +78,10 @@
                     let buttons = '';
                     if (pode('visitantes', 'editar')) buttons += `<button onclick="editarVisitante(${v.id})" class="action-btn btn-edit" title="Editar" aria-label="Editar registro"><i class="fas fa-pen" aria-hidden="true"></i></button>`;
                     if (pode('visitantes', 'excluir')) buttons += `<button onclick="deletarVisitante(${v.id})" class="action-btn btn-delete" title="Excluir" aria-label="Excluir registro"><i class="fas fa-trash" aria-hidden="true"></i></button>`;
-                    const imgTag = `<img src="${esc(v.foto || defaultIcon)}" class="avatar-table">`;
-                    return `<tr><td>${celPill(v.status === 'Ativo' ? 'Na empresa' : 'Saiu', v.status === 'Ativo' ? 'ambar' : 'neutro')}</td><td><div class="cel-pessoa">${v.foto ? `<img src="${esc(v.foto)}" class="cel-avatar" alt="">` : `<span class="cel-avatar" aria-hidden="true">${celIniciais(v.nome)}</span>`}${celDuas('<b>' + esc(v.nome) + '</b>', esc(v.contato))}</div></td><td>${celDuas(esc(v.empresa) || '-', v.doc ? '<span class="cel-mono">' + esc(celMascara(v.doc)) + '</span>' : '')}</td><td>${celDuas(esc(v.responsavel) || '-', [esc(v.finalidade), v.unidade && v.unidade !== 'Sede' ? esc(v.unidade) : ''].filter(Boolean).join(', '))}</td><td>${celDuas(celQuando(v.entrada), v.saida ? celSaida(v.entrada, v.saida) : (v.status === 'Ativo' ? 'ainda na empresa' : ''))}</td><td>${celAcoes(btnBaixa + buttons)}</td></tr>`;
+                    return `<tr><td>${celPill(v.status === 'Ativo' ? 'Na empresa' : 'Saiu', v.status === 'Ativo' ? 'ambar' : 'neutro')}</td><td><div class="cel-pessoa">${v.foto && v.foto.startsWith('data:') ? `<img src="${esc(v.foto)}" class="cel-avatar" alt="">` : `<span class="cel-avatar" ${v.foto ? `data-foto="${esc(v.foto)}"` : ''} aria-hidden="true">${celIniciais(v.nome)}</span>`}${celDuas('<b>' + esc(v.nome) + '</b>', esc(v.contato))}</div></td><td>${celDuas(esc(v.empresa) || '-', v.doc ? '<span class="cel-mono">' + esc(celMascara(v.doc)) + '</span>' : '')}</td><td>${celDuas(esc(v.responsavel) || '-', [esc(v.finalidade), v.unidade && v.unidade !== 'Sede' ? esc(v.unidade) : ''].filter(Boolean).join(', '))}</td><td>${celDuas(celQuando(v.entrada), v.saida ? celSaida(v.entrada, v.saida) : (v.status === 'Ativo' ? 'ainda na empresa' : ''))}</td><td>${celAcoes(btnBaixa + buttons)}</td></tr>`;
                 }
             });
+            carregarFotos(document.getElementById('tabela-visitantes'));
         }
 
         window.baixaVisitante = function(id) {

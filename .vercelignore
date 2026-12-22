@@ -1,3 +1,4 @@
-# Documentação e scripts do banco ficam fora do site publicado
+# Documentação, scripts do banco e o Worker da Cloudflare ficam fora do site publicado
 /db
+/worker
 *.md

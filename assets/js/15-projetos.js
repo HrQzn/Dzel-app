@@ -177,7 +177,7 @@
                 if (dt) {
                     const docs = [...(p.documentos || [])]; const [tirado] = docs.splice(Number(dt.dataset.pjDocTirar), 1);
                     if (tirado && confirm(`Remover "${tirado.nome}" do projeto?`)) {
-                        if (await salvarCampos(p, { documentos: docs }, 'Removeu documento do projeto')) sb.storage.from('anexos').remove([tirado.path]).catch(() => {});
+                        if (await salvarCampos(p, { documentos: docs }, 'Removeu documento do projeto')) apagarArquivos([tirado.path]);
                     }
                     return;
                 }

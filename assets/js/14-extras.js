@@ -4,7 +4,9 @@
         // encerramento e anexos de ocorrências). Os campos são colocados
         // nos formulários por aqui e cada gravação junta os valores com
         // extrasDe(chave); cada edição preenche com preencherExtras().
-        // Fotos e anexos vão para o espaço privado "anexos" do Supabase.
+        // Fotos e anexos vão para o Cloudflare R2, pelo Worker em ARQUIVOS_URL (01-core.js).
+        // O começo do caminho diz onde o arquivo está: "r2/" é no R2; sem isso, no espaço
+        // privado "anexos" do Supabase.
         // ════════════════════════════════════════════════════════════════
         const UNIDADES = ['Sede', 'Arouche', 'Armênia', 'EFAPE'];
         const ORIGENS = ['CRM', 'E-mail', 'WhatsApp', 'Telefone', 'Presencial', 'Preventiva', 'Proativa', 'Relatório da contratada'];
@@ -69,9 +71,23 @@
                 return blob ? new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file;
             } catch (e) { return file; }
         }
+        // Pedido ao Worker de arquivos, com o login de quem está usando
+        async function _exPedir(rota, corpo, tipo = 'application/json') {
+            const { data } = await sb.auth.getSession();
+            const token = data && data.session && data.session.access_token;
+            if (!token) throw new Error('Sua sessão venceu. Entre de novo.');
+            let r;
+            try { r = await fetch(ARQUIVOS_URL + rota, { method: 'POST', headers: { authorization: 'Bearer ' + token, 'content-type': tipo }, body: corpo }); }
+            catch (e) { throw new Error('sem conexão com o armazenamento.'); }
+            const res = await r.json().catch(() => ({}));
+            if (!r.ok) throw new Error(res.erro || 'o armazenamento não respondeu.');
+            return res;
+        }
+        window.pedirArquivos = (rota, dados) => _exPedir(rota, JSON.stringify(dados));
         window.enviarArquivo = async function (pasta, file) {
             const f = await _exComprimir(file);
             if (f.size > 10 * 1024 * 1024) throw new Error(`"${file.name}" passa de 10 MB.`);
+            if (ARQUIVOS_URL) return (await _exPedir('/enviar?area=' + encodeURIComponent(pasta), f, f.type || 'application/octet-stream')).path;
             const ext = ((f.name.match(/\.(\w+)$/) || [])[1] || (f.type === 'application/pdf' ? 'pdf' : 'jpg')).toLowerCase();
             const nome = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2);
             const path = `${pasta}/${new Date().getFullYear()}/${nome}.${ext}`;
@@ -80,10 +96,41 @@
             return path;
         };
         const _exUrls = new Map();
+        const _exNoR2 = (path) => String(path || '').startsWith('r2/');
+        // Endereços de vários arquivos do R2 de uma vez: Map caminho → endereço
+        async function _exUrlsR2(paths) {
+            const falta = [...new Set(paths)].filter(p => { const c = _exUrls.get(p); return !(c && c.ate > Date.now()); });
+            for (let i = 0; i < falta.length; i += 500) {
+                const { links } = await pedirArquivos('/links', { paths: falta.slice(i, i + 500) });
+                for (const p in links) _exUrls.set(p, { url: links[p], ate: Date.now() + 3500 * 1000 });
+            }
+            return new Map(paths.map(p => { const c = _exUrls.get(p); return [p, c && c.ate > Date.now() ? c.url : null]; }));
+        }
+        // Apaga arquivos que já saíram dos registros. Se falhar, a limpeza da tela
+        // Armazenamento ("sem registro") recolhe depois.
+        window.apagarArquivos = async function (paths) {
+            const r2 = paths.filter(_exNoR2), sup = paths.filter(p => p && !_exNoR2(p) && !p.startsWith('data:'));
+            try {
+                if (r2.length && ARQUIVOS_URL) await pedirArquivos('/apagar', { paths: r2 });
+                if (sup.length) await sb.storage.from('anexos').remove(sup);
+            } catch (e) { console.warn('apagarArquivos:', e.message); }
+        };
+        // Troca as iniciais pela foto em cada [data-foto]
+        window.carregarFotos = async function (raiz) {
+            const els = [...raiz.querySelectorAll('[data-foto]')]; if (!els.length || !ARQUIVOS_URL) return;
+            let urls; try { urls = await _exUrlsR2(els.map(el => el.dataset.foto)); } catch (e) { return; }
+            els.forEach(el => {
+                const u = urls.get(el.dataset.foto); if (!u || !el.isConnected) return;
+                const img = new Image(); img.className = el.className; img.alt = '';
+                img.onload = () => { if (el.isConnected) el.replaceWith(img); };
+                img.src = u;
+            });
+        };
         window.urlAnexo = async function (path) {
             if (!path) return null;
             const c = _exUrls.get(path); if (c && c.ate > Date.now()) return c.url;
             try {
+                if (_exNoR2(path)) return ARQUIVOS_URL ? (await _exUrlsR2([path])).get(path) : null;
                 const { data, error } = await sb.storage.from('anexos').createSignedUrl(path, 3600);
                 if (error || !data) return null;
                 _exUrls.set(path, { url: data.signedUrl, ate: Date.now() + 3500 * 1000 });

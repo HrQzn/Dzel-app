@@ -254,6 +254,7 @@
             <div class="sidebar-section-label">Admin</div>
             <button id="tab-auditoria" class="tab-btn hidden-tab" onclick="switchTab('auditoria')"><i class="fas fa-history"></i> <span class="tab-label">Auditoria</span></button>
             <button id="tab-usuarios" class="tab-btn hidden-tab" onclick="switchTab('usuarios')"><i class="fas fa-user-cog"></i> <span class="tab-label">Usuários</span></button>
+            <button id="tab-armazenamento" class="tab-btn hidden-tab" onclick="switchTab('armazenamento')"><i class="fas fa-database"></i> <span class="tab-label">Armazenamento</span></button>
         </nav>
 
         <main class="no-print">
@@ -674,6 +675,11 @@
                         </table>
                     </div>
                 </div>
+            </section>
+
+            <section id="armazenamento" class="section">
+                <div class="page-header"><div class="page-header-left"><h2>Armazenamento</h2><p>Espaço usado por fotos, anexos e PDFs, e limpeza do que não precisa mais ficar</p></div></div>
+                <div id="arm-conteudo" aria-live="polite"><p class="pn-vazio">Carregando...</p></div>
             </section>
 
         </main>
@@ -1299,5 +1305,6 @@
     <script src="assets/js/14-extras.js" defer></script>
     <script src="assets/js/15-projetos.js" defer></script>
     <script src="assets/js/16-contratos.js" defer></script>
+    <script src="assets/js/17-armazenamento.js" defer></script>
 </body>
 </html>
