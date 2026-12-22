@@ -582,7 +582,7 @@
         }
 
         window.imprimirDashboard = function() {
-            // Chart.js é carregado por CDN: se não estiver disponível, imprimir o
+            // Chart.js carrega à parte: se não estiver disponível, imprimir o
             // dashboard não pode quebrar com ReferenceError — imprime sem redimensionar.
             const redimensionar = () => {
                 try { Object.values(Chart.instances || {}).forEach(c => c.resize()); } catch(e) {}
