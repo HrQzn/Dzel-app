@@ -241,7 +241,7 @@
                         ${d.setor ? `<div class="detalhe-locais">${celChip(d.setor)}</div>` : ''}
                         <dl class="detalhe-info">${linhas.map(([r, v]) => `<div><dt>${r}</dt><dd>${v}</dd></div>`).join('')}</dl>
                         ${d.observacoes ? `<section class="detalhe-obs"><h3>Observações</h3>${esc(d.observacoes)}</section>` : ''}
-                        ${d.foto_path ? '<a class="detalhe-foto" target="_blank" rel="noopener" hidden><img alt="Foto do problema"></a>' : ''}
+                        ${fotosDe(d).length ? `<div class="detalhe-fotos">${fotosDe(d).map((p, i) => `<a class="detalhe-foto" target="_blank" rel="noopener" hidden><img alt="Foto ${i + 1} da demanda"></a>`).join('')}</div>` : ''}
                         <section class="detalhe-andamento"><h3>Andamento</h3>${passos.map(([c, t, s]) => `<div class="detalhe-passo ${c}"><b>${t}</b><small>${s}</small></div>`).join('')}</section>
                     </div>
                     <div class="detalhe-rodape">
@@ -265,7 +265,8 @@
                         }
                     } finally { if (!el.hidden) abrirDetalheDemanda(d.id, origem); }
                 };
-                if (d.foto_path) urlAnexo(d.foto_path).then(u => { const a = el.querySelector('.detalhe-foto'); if (u && a) { a.href = u; a.querySelector('img').src = u; a.hidden = false; } });
+                const quadros = el.querySelectorAll('.detalhe-foto');
+                fotosDe(d).forEach((p, i) => urlAnexo(p).then(u => { const a = quadros[i]; if (u && a) { a.href = u; a.querySelector('img').src = u; a.hidden = false; } }));
                 el.hidden = false; document.documentElement.classList.add('detalhe-aberto');
                 el.querySelector('.detalhe-voltar').focus();
             };

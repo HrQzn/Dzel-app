@@ -11,6 +11,10 @@
         const UNIDADES = ['Sede', 'Arouche', 'Armênia', 'EFAPE'];
         const ORIGENS = ['CRM', 'E-mail', 'WhatsApp', 'Telefone', 'Presencial', 'Preventiva', 'Proativa', 'Relatório da contratada'];
 
+        // Fotos da demanda, na ordem: a primeira fica em foto_path e as outras em mais_fotos
+        const MAX_FOTOS = 6;
+        window.fotosDe = (d) => d ? [d.foto_path, ...(d.mais_fotos || [])].filter(Boolean) : [];
+
         // Unidade da demanda: a gravada ou, nas antigas, a que o local indica
         window.unidadeDe = function (d) {
             if (d && d.unidade) return d.unidade;
@@ -23,10 +27,10 @@
             const sel = (col, rot, lista, vazio, classe = '') => `<label class="ex-campo${classe}"><span>${rot}</span><select data-col="${col}">${vazio ? `<option value="">${vazio}</option>` : ''}${opc(lista)}</select></label>`;
             const txt = (col, rot, ph, tipo = 'text', extra = '', classe = '') => `<label class="ex-campo${classe}"><span>${rot}</span><input type="${tipo}" data-col="${col}" placeholder="${ph || ''}" ${extra}></label>`;
             const area = (col, rot, ph) => `<label class="ex-campo largo"><span>${rot}</span><textarea data-col="${col}" rows="3" placeholder="${ph}"></textarea></label>`;
-            const foto = `<div class="ex-campo largo ex-foto"><span>Foto do problema <small>opcional</small></span>
-                <div class="ex-foto-linha"><a class="ex-foto-ver" target="_blank" rel="noopener" hidden><img class="ex-foto-prev" alt="Foto atual da demanda"></a>
-                <input type="file" accept="image/*" data-arquivo="foto_path" aria-label="Foto do problema">
-                <label class="ex-check ex-remover" hidden><input type="checkbox" data-remover="foto_path"> Remover a foto</label></div></div>`;
+            const foto = `<div class="ex-campo largo ex-fotos"><span>Fotos <small>opcional, até ${MAX_FOTOS}. Saem na segunda página da O.S.</small></span>
+                <ul class="ex-fotos-lista"></ul>
+                <input type="file" multiple accept="image/*" data-fotos aria-label="Adicionar fotos da demanda">
+                <small class="ex-fotos-conta" role="status"></small></div>`;
             const DEMANDA = sel('unidade', 'Unidade', UNIDADES) + sel('origem', 'Origem', ORIGENS, 'Não informada')
                 + `<label class="ex-campo largo" hidden><span>Projeto <small>opcional</small></span><select data-col="projeto_id" data-num="1" disabled><option value="">Sem projeto</option></select></label>`
                 + area('observacoes', 'Observações <small>opcional</small>', 'O que mais é importante saber sobre o pedido') + foto;
@@ -155,13 +159,22 @@
                 out[el.dataset.col] = v;
             });
             const avisos = [];
-            const f = box.querySelector('[data-arquivo]');
+            const f = box.querySelector('[data-fotos]');
             if (f) {
-                const col = f.dataset.arquivo, rem = box.querySelector(`[data-remover="${col}"]`);
-                if (f.files && f.files[0]) {
-                    try { out[col] = await enviarArquivo(chave === 'predial' || chave === 'ar' || chave === 'limpeza' ? 'demandas' : chave, f.files[0]); }
-                    catch (e) { avisos.push('A foto não foi enviada: ' + (e.message || e)); }
-                } else if (rem && rem.checked) out[col] = null;
+                const paths = [], botao = box.closest('form').querySelector('[type="submit"]');
+                if (botao) botao.disabled = true;   // evita gravar duas vezes enquanto as fotos sobem
+                try {
+                    for (const x of f._fotos || []) {
+                        if (!x.path) {
+                            // Guarda o caminho: se a gravação falhar, tentar de novo não reenvia a foto
+                            try { x.path = await enviarArquivo('demandas', x.file); }
+                            catch (e) { avisos.push(`"${x.file.name}" não foi enviada: ` + (e.message || e)); continue; }
+                        }
+                        paths.push(x.path);
+                    }
+                } finally { if (botao) botao.disabled = false; }
+                out.foto_path = paths[0] || null;
+                out.mais_fotos = paths.slice(1);
             }
             const a = box.querySelector('[data-anexos]');
             if (a) {
@@ -193,19 +206,32 @@
                 }
                 else el.value = v == null ? '' : v;
             });
-            const f = box.querySelector('[data-arquivo]');
+            const f = box.querySelector('[data-fotos]');
             if (f) {
-                f.value = '';
-                const ver = box.querySelector('.ex-foto-ver'), img = box.querySelector('.ex-foto-prev'), rem = box.querySelector('.ex-remover');
-                const path = item && item[f.dataset.arquivo];
-                rem.querySelector('input').checked = false;
-                ver.hidden = true; rem.hidden = !path; img.removeAttribute('src');
-                if (path) urlAnexo(path).then(u => { if (u) { img.src = u; ver.href = u; ver.hidden = false; } });
+                (f._fotos || []).forEach(x => { if (x.file) URL.revokeObjectURL(x.url); });
+                f.value = ''; f._fotos = fotosDe(item).map(path => ({ path }));
+                _exListaFotos(f);
+                f._fotos.forEach(x => urlAnexo(x.path).then(u => { if (u) { x.url = u; if (f._fotos.includes(x)) _exListaFotos(f); } }));
             }
             const a = box.querySelector('[data-anexos]');
             if (a) { a.value = ''; a.dataset.atuais = JSON.stringify((item && item[a.dataset.anexos]) || []); _exListaAnexos(a); }
             if (chave === 'eventos') conferirConflitoEvento();
         };
+        function _exListaFotos(input) {
+            const box = input.closest('.ex-fotos'), n = input._fotos.length;
+            box.querySelector('.ex-fotos-lista').innerHTML = input._fotos.map((x, i) => `<li>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener"><img src="${esc(x.url)}" alt="Foto ${i + 1}"></a>` : '<span class="ex-foto-vazia"><i class="fas fa-image" aria-hidden="true"></i></span>'}
+                <button type="button" class="ex-foto-tirar" data-i="${i}" title="Remover" aria-label="Remover a foto ${i + 1}"><i class="fas fa-xmark" aria-hidden="true"></i></button></li>`).join('');
+            box.querySelector('.ex-fotos-conta').textContent = n ? `${n} de ${MAX_FOTOS} fotos` : '';
+            input.disabled = n >= MAX_FOTOS;
+        }
+        // As fotos escolhidas se somam às que já estão: no celular elas vêm uma por vez, da câmera
+        document.addEventListener('change', (e) => {
+            const input = e.target.closest('[data-fotos]'); if (!input) return;
+            const novas = [...input.files], vagas = MAX_FOTOS - input._fotos.length;
+            input._fotos.push(...novas.slice(0, vagas).map(file => ({ file, url: URL.createObjectURL(file) })));
+            input.value = ''; _exListaFotos(input);
+            if (novas.length > vagas) showToast(`Cada demanda aceita até ${MAX_FOTOS} fotos. ${novas.length - vagas === 1 ? 'Uma ficou' : novas.length - vagas + ' ficaram'} de fora.`, 'warning');
+        });
         function _exListaAnexos(input) {
             const ul = input.parentElement.querySelector('.ex-anexos'); if (!ul) return;
             let lista = []; try { lista = JSON.parse(input.dataset.atuais || '[]'); } catch (e) {}
@@ -213,6 +239,13 @@
                 <button type="button" class="ex-anexo-tirar" data-i="${i}">${x.remover ? 'Manter' : 'Remover'}</button></li>`).join('');
         }
         document.addEventListener('click', async (e) => {
+            const tirarFoto = e.target.closest('.ex-foto-tirar');
+            if (tirarFoto) {
+                const input = tirarFoto.closest('.ex-fotos').querySelector('[data-fotos]');
+                const [x] = input._fotos.splice(Number(tirarFoto.dataset.i), 1);
+                if (x && x.file) URL.revokeObjectURL(x.url);
+                _exListaFotos(input); input.focus(); return;
+            }
             const tirar = e.target.closest('.ex-anexo-tirar');
             if (tirar) {
                 const input = tirar.closest('.ex-campo').querySelector('[data-anexos]');

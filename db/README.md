@@ -17,6 +17,7 @@ autorização. Aplique em ordem numérica; para reverter, rode o rollback de mes
 | 006 | `migrations/006_reforco_de_permissoes.sql` | Alterar e excluir por área, auditoria carimbada pelo banco, dados das contas só de `profiles`, sem acesso às tabelas sem login. | ✅ |
 | 007 | `migrations/007_copia_diaria.sql` | Cópia diária dos registros, guardada por 30 dias em um esquema que o app não enxerga. | ✅ |
 | 008 | `migrations/008_arquivos_r2.sql` | Lista, permissões, limite e limpeza dos arquivos no Cloudflare R2. Ver `worker/LEIA-ME.md`. | ✅ |
+| 009 | `migrations/009_mais_fotos_na_demanda.sql` | Até 6 fotos por demanda (`foto_path` + `mais_fotos`). | ✅ |
 
 ## ⚠️ Sobre os rollbacks
 

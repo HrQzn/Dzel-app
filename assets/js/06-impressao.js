@@ -45,32 +45,51 @@
             traco: { externo: 0.529, celula: 0.176 }   // 1.5pt e 0.5pt
         };
 
-        /* Foto da demanda pronta para a página 2 da O.S.: JPEG embutido (a impressão não
-           depende de link nem de rede) e tamanho em mm. null = sem foto; erro = não abriu. */
-        async function fotoParaOS(id) {
-            const d = montarDadosOS(id);
-            if (!d || !d.foto_path) return null;
+        /* Fotos da demanda prontas para a página 2 da O.S.: JPEG embutido (a impressão não
+           depende de link nem de rede), com posição e tamanho em mm dentro de OS_LAY.foto. */
+        async function fotosParaOS(id) {
+            const paths = fotosDe(montarDadosOS(id));
+            const abertas = await Promise.all(paths.map(p => _abrirFotoOS(p, paths.length > 1 ? 1300 : 1800)));
+            const fotos = abertas.filter(Boolean), faltou = paths.length - fotos.length;
+            if (faltou) showToast(`${faltou === 1 ? 'Uma foto não abriu e ficou' : faltou + ' fotos não abriram e ficaram'} fora da O.S.`, 'warning');
+            return _gradeFotosOS(fotos);
+        }
+        async function _abrirFotoOS(path, maximo) {
             let blobUrl;
             try {
-                const url = await urlAnexo(d.foto_path);
+                const url = await urlAnexo(path);
                 if (!url) throw new Error('sem endereço');
                 const r = await fetch(url);
                 if (!r.ok) throw new Error('resposta ' + r.status);
                 blobUrl = URL.createObjectURL(await r.blob());
                 const img = new Image();
                 await new Promise((ok, falha) => { img.onload = ok; img.onerror = () => falha(new Error('imagem inválida')); img.src = blobUrl; });
-                const k = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight));
+                const k = Math.min(1, maximo / Math.max(img.naturalWidth, img.naturalHeight));
                 const cv = document.createElement('canvas');
                 cv.width = Math.max(1, Math.round(img.naturalWidth * k)); cv.height = Math.max(1, Math.round(img.naturalHeight * k));
                 const c = cv.getContext('2d');
                 c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height); c.drawImage(img, 0, 0, cv.width, cv.height);
-                const mm = Math.min(OS_LAY.foto.w / cv.width, OS_LAY.foto.h / cv.height);
-                return { src: cv.toDataURL('image/jpeg', 0.86), w: cv.width * mm, h: cv.height * mm };
-            } catch (e) {
-                console.warn('Foto da O.S.:', e.message);
-                showToast('Não foi possível abrir a foto da demanda. A O.S. saiu sem a página da foto.', 'warning');
-                return null;
-            } finally { if (blobUrl) URL.revokeObjectURL(blobUrl); }
+                return { src: cv.toDataURL('image/jpeg', 0.86), pw: cv.width, ph: cv.height };
+            } catch (e) { console.warn('Foto da O.S.:', e.message); return null; }
+            finally { if (blobUrl) URL.revokeObjectURL(blobUrl); }
+        }
+        const tituloFotosOS = (fotos) => fotos.length > 1 ? 'FOTOS ANEXADAS À DEMANDA' : 'FOTO ANEXADA À DEMANDA';
+        /* Escolhe a grade (1 a 3 colunas) em que as fotos ficam maiores e centraliza cada
+           uma no seu quadro. Com mais de uma foto, sobra uma linha embaixo para "FOTO 1". */
+        function _gradeFotosOS(fotos) {
+            const { w: W, h: H } = OS_LAY.foto, vao = 4, leg = fotos.length > 1 ? 5 : 0;
+            let melhor = null;
+            for (let cols = 1; cols <= Math.min(3, fotos.length); cols++) {
+                const lins = Math.ceil(fotos.length / cols);
+                const cw = (W - vao * (cols - 1)) / cols, ch = (H - vao * (lins - 1)) / lins - leg;
+                const grade = fotos.map((f, i) => {
+                    const mm = Math.min(cw / f.pw, ch / f.ph), w = f.pw * mm, h = f.ph * mm;
+                    return { ...f, w, h, x: (i % cols) * (cw + vao) + (cw - w) / 2, y: Math.floor(i / cols) * (ch + leg + vao) + (ch - h) / 2 };
+                });
+                const area = grade.reduce((t, f) => t + f.w * f.h, 0);
+                if (!melhor || area > melhor.area) melhor = { area, grade };
+            }
+            return melhor ? melhor.grade : [];
         }
 
         async function gerarPDFOS(id, descricao, materiais) {
@@ -179,7 +198,7 @@
                 const chks = montarCheckboxes(d);
                 const logoInfo = getLogoInfoParaOS(d);
                 const osNum = d.numero_os ? d.numero_os : d.id;
-                const foto = await fotoParaOS(id);
+                const fotos = await fotosParaOS(id);
                 const geradoEm = new Date().toLocaleString('pt-BR');
 
                 // ══════════ CABEÇALHO (igual nas duas páginas) ══════════
@@ -214,7 +233,7 @@
                     pdf.setLineWidth(L.traco.externo); pdf.setDrawColor(0);
                     pdf.rect(M, M, W, L.H);            // 1.5pt, como no HTML
                     fonte(7.5, false, L.cor.rodape, true);
-                    txt(`Documento gerado em ${geradoEm}${foto ? ` - Página ${pagina} de 2` : ''}`, M + W / 2, M + L.rodapeY, { align: 'center' });
+                    txt(`Documento gerado em ${geradoEm}${fotos.length ? ` - Página ${pagina} de 2` : ''}`, M + W / 2, M + L.rodapeY, { align: 'center' });
                 };
                 await cabecalho();
 
@@ -348,7 +367,7 @@
                 molduraERodape(1);
 
                 // ══════════ PÁGINA 2: FOTO ══════════
-                if (foto) {
+                if (fotos.length) {
                     pdf.addPage();
                     await cabecalho();
                     secao('REGISTRO FOTOGRÁFICO DA DEMANDA', 'sec1');
@@ -366,10 +385,13 @@
                     linhasTitulo.slice(0, 3).forEach((ln, i) => txt(ln, M + L.padX, f2.y + L.base.tituloVal + i * 4.4));
                     hline(f2.y + f2.h);
                     const f3 = linha('ftFoto');
-                    rotulo('FOTO ANEXADA À DEMANDA', 0, f3.y);
-                    const fx = M + (W - foto.w) / 2, fy = f3.y + 8;
-                    pdf.addImage(foto.src, 'JPEG', fx, fy, foto.w, foto.h);
-                    pdf.setLineWidth(L.traco.celula); pdf.setDrawColor(...L.cor.borda); pdf.rect(fx, fy, foto.w, foto.h);
+                    rotulo(tituloFotosOS(fotos), 0, f3.y);
+                    fotos.forEach((f, i) => {
+                        const x = M + (W - L.foto.w) / 2 + f.x, y = f3.y + 8 + f.y;
+                        pdf.addImage(f.src, 'JPEG', x, y, f.w, f.h);
+                        pdf.setLineWidth(L.traco.celula); pdf.setDrawColor(...L.cor.borda); pdf.rect(x, y, f.w, f.h);
+                        if (fotos.length > 1) { fonte(7.5, true, L.cor.lbl); txt(`FOTO ${i + 1}`, x + f.w / 2, y + f.h + 3.6, { align: 'center' }); }
+                    });
                     molduraERodape(2);
                 }
 
@@ -390,7 +412,7 @@
         /* Gera o HTML completo da O.S. com URL base absoluta para que
            imagens (brasao.jpg, epura.jpg, qualiar.jpg) carreguem corretamente
            em nova aba/janela sem contexto de origem. */
-        function gerarHTMLOS(id, descricao, materiais, foto) {
+        function gerarHTMLOS(id, descricao, materiais, fotos = []) {
             const d = montarDadosOS(id);
             if (!d) return '<html><body><p>Erro: OS não encontrada.</p></body></html>';
 
@@ -429,8 +451,8 @@
     </td>
     <td class="hdr-num">${topTextHTML}${logoHTML}<div class="os-num">${osLabel}${esc(osNum)}</div></td>
   </tr>`;
-            const rodape = (pagina) => `<div class="footer">Documento gerado em ${new Date().toLocaleString('pt-BR')}${foto ? ` - Página ${pagina} de 2` : ''}</div>`;
-            const paginaFoto = !foto ? '' : `
+            const rodape = (pagina) => `<div class="footer">Documento gerado em ${new Date().toLocaleString('pt-BR')}${fotos.length ? ` - Página ${pagina} de 2` : ''}</div>`;
+            const paginaFoto = !fotos.length ? '' : `
 <div class="sheet">
 <table class="os">
   ${colunas}
@@ -442,7 +464,7 @@
     <td><span class="lbl">STATUS ATUAL</span><span class="val">${esc((d.status||'').toUpperCase())}</span></td>
   </tr>
   <tr style="height:13.5mm;"><td colspan="7"><span class="val big">${esc((d.titulo||'').toUpperCase())}</span></td></tr>
-  <tr><td colspan="7"><span class="lbl">FOTO ANEXADA À DEMANDA</span><img class="os-foto" src="${foto.src}" alt="Foto da demanda" style="width:${foto.w.toFixed(1)}mm;height:${foto.h.toFixed(1)}mm;"></td></tr>
+  <tr><td colspan="7"><span class="lbl">${tituloFotosOS(fotos)}</span><div class="os-fotos">${fotos.map((f, i) => `<img src="${f.src}" alt="Foto ${i + 1}" style="left:${f.x.toFixed(1)}mm;top:${f.y.toFixed(1)}mm;width:${f.w.toFixed(1)}mm;height:${f.h.toFixed(1)}mm;">${fotos.length > 1 ? `<span style="left:${f.x.toFixed(1)}mm;top:${(f.y + f.h + 1).toFixed(1)}mm;width:${f.w.toFixed(1)}mm;">FOTO ${i + 1}</span>` : ''}`).join('')}</div></td></tr>
 </table>
 ${rodape(2)}
 </div>`;
@@ -510,7 +532,10 @@ ${rodape(2)}
   .sig-name { font-size: 8pt; font-weight: bold; white-space: nowrap; }
   .sig-sub { font-size: 7pt; color: #505050; margin-top: 0.5mm; white-space: nowrap; }
   .livre { font-size: 9pt; white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 1mm; }
-  .os-foto { display: block; margin: 2mm auto 0; border: 0.5pt solid #333; }
+  .os-fotos { position: relative; width: ${OS_LAY.foto.w}mm; height: ${OS_LAY.foto.h}mm; margin: 2mm auto 0; }
+  .os-fotos img, .os-fotos span { position: absolute; }
+  .os-fotos img { border: 0.5pt solid #333; }
+  .os-fotos span { text-align: center; font-size: 7.5pt; font-weight: bold; color: #505050; }
   .sheet + .sheet { break-before: page; page-break-before: always; }
   @media screen { .sheet + .sheet { margin-top: 10mm; } }
   .footer { text-align: center; font-size: 7.5pt; font-style: italic; margin-top: 2.5mm; color: #555; }

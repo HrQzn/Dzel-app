@@ -497,8 +497,13 @@ html.detalhe-aberto, html.detalhe-aberto body { overflow: hidden; }
 .ex-grade textarea { resize: vertical; min-height: 72px; }
 .ex-check { display: inline-flex; align-items: center; gap: 8px; font-size: 0.86rem; font-weight: 500; color: var(--t-texto-2); cursor: pointer; }
 .ex-check input { width: 18px; height: 18px; accent-color: var(--t-roxo); }
+.ex-fotos-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.ex-fotos-lista:empty, .ex-fotos-conta:empty { display: none; }
+.ex-fotos-lista li { position: relative; width: 84px; height: 84px; }
+.ex-fotos-lista img, .ex-foto-vazia { display: grid; place-items: center; width: 84px; height: 84px; object-fit: cover; border-radius: 10px; border: 1px solid var(--t-borda-2); color: var(--t-texto-4); }
+.ex-foto-tirar { position: absolute; top: -6px; right: -6px; width: 28px; height: 28px; padding: 0; display: grid; place-items: center; border: 2px solid var(--t-cartao); border-radius: 50%; background: #B4232F; color: #fff; font-size: 0.78rem; cursor: pointer; }
+.ex-foto-tirar:focus-visible { outline: 2px solid var(--t-roxo-texto); outline-offset: 2px; }
 .ex-foto-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
-.ex-foto-ver img { display: block; width: 72px; height: 72px; object-fit: cover; border-radius: 10px; border: 1px solid var(--t-borda-2); }
 .ex-foto-linha input[type="file"], .ex-campo input[type="file"] { flex: 1; min-width: 200px; font-size: 0.84rem; padding: 8px; }
 .ex-anexos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .ex-anexos:empty { display: none; }
@@ -513,6 +518,11 @@ html.detalhe-aberto, html.detalhe-aberto body { overflow: hidden; }
 .detalhe-obs h3 { margin: 0 0 6px; font: 700 0.9rem 'Plus Jakarta Sans', sans-serif; color: var(--t-texto); }
 .detalhe-foto { display: block; margin-top: 14px; border-radius: 14px; overflow: hidden; border: 1px solid var(--t-borda-1); }
 .detalhe-foto img { display: block; width: 100%; max-height: 320px; object-fit: cover; }
+.detalhe-fotos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.detalhe-fotos .detalhe-foto { margin: 0; }
+.detalhe-fotos .detalhe-foto img { height: 130px; }
+.detalhe-fotos .detalhe-foto:only-child { grid-column: 1 / -1; }
+.detalhe-fotos .detalhe-foto:only-child img { height: auto; }
 .ex-grade [hidden] { display: none !important; }
 #app-content .ex-grade input[type="file"], .painel-form .ex-grade input[type="file"] {
     display: block !important; width: 100%; min-height: 44px; padding: 9px 10px; border: 1px dashed var(--t-borda-3); border-radius: 10px;
