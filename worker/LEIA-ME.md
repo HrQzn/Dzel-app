@@ -12,6 +12,8 @@ cada conta pode fazer (migração `db/migrations/008_arquivos_r2.sql`).
 
 ## Ativação
 
+Feita em 2026-12-22. Os passos ficam para o caso de refazer em outra conta.
+
 1. No painel da Cloudflare, ativar o R2 e abrir Workers & Pages uma vez (cria o endereço `workers.dev`).
 2. Criar o espaço `dzel-arquivos`, sem acesso público.
 3. Aplicar a migração 008.

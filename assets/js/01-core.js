@@ -3,7 +3,7 @@
         // Endereço do Worker que guarda fotos, anexos e PDFs no Cloudflare R2 (pasta worker/).
         // O mesmo endereço precisa estar no Content-Security-Policy do index.html, em img-src e connect-src.
         // Vazio: os arquivos vão para o Supabase, como antes, e a tela Armazenamento não aparece.
-        const ARQUIVOS_URL = '';
+        const ARQUIVOS_URL = 'https://dzel-arquivos.dzel-app.workers.dev';
         const sb = supabase.createClient(supabaseUrl, supabaseKey, {
             auth: { storage: sessionStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }
         });

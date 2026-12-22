@@ -22,7 +22,7 @@ Revisão do banco, das telas e da publicação. Tudo abaixo está corrigido e no
 | Banco | Nome e permissões das contas vêm só de `profiles`; senha nova com 8 caracteres ou mais | migração 006 |
 | Banco | Cópia diária dos registros, guardada por 30 dias, com passo a passo para recuperar | migração 007, `db/README.md` |
 | Telas | Textos de Usuários, Eventos e Projetos passam por `esc()` antes de aparecer | `assets/js/` |
-| Navegador | Content-Security-Policy: só roda e só carrega o que é do site, do Supabase e do Google Apps Script | `index.html` |
+| Navegador | Content-Security-Policy: só roda e só carrega o que é do site, do Supabase, do Google Apps Script e do Worker de arquivos na Cloudflare | `index.html` |
 | Hospedagem | Cabeçalhos de segurança; `db/` e os documentos `.md` saíram do site | `vercel.json`, `.vercelignore` |
 | Bibliotecas | Versões fixas dentro do site, sem endereços de fora. jsPDF 2.5.1 → 4.2.1 e SheetJS 0.20.1 → 0.20.3 | `assets/vendor/LEIA-ME.md` |
 
