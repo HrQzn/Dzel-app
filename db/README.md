@@ -81,7 +81,8 @@ avaliações, ocorrências, eventos, crachás, visitantes, garagem e perfis.
 - Vale a primeira cópia do dia, para não trocar uma cópia boa por outra feita depois da perda.
 - Registros apagados continuam na cópia por até 30 dias.
 - Não substitui uma cópia fora do Supabase: apagar o projeto apaga as cópias.
-- Senhas e arquivos anexados não entram.
+- Senhas, arquivos anexados e a foto do visitante não entram.
+- As cópias ocupam no máximo 100 MB: se passarem disso, saem os dias mais antigos.
 
 Para ver o que existe e trazer de volta só o que falta, sem mexer no que está lá
 (no editor de SQL do painel, trocando a tabela e o dia):
