@@ -86,7 +86,7 @@
             <label style="font-size:0.75rem; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">
                 <i class="fas fa-clock"></i> Horário de Saída
             </label>
-            <input type="datetime-local" id="saida-hora" style="margin-bottom:1.25rem; font-size:16px;">
+            <input type="datetime-local" id="saida-hora" style="margin-bottom:1.25rem;">
             <button onclick="confirmarSaidaVeiculo()"
                 style="width:100%; background:linear-gradient(135deg,var(--danger),#991b1b); color:white; border:none; padding:0.85rem 1rem; border-radius:8px; cursor:pointer; font-weight:700; font-size:0.95rem; font-family:'Plus Jakarta Sans',sans-serif; display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:8px; min-height:48px;">
                 <i class="fas fa-check-circle"></i> Confirmar Saída
@@ -108,7 +108,7 @@
             <label style="font-size:0.75rem; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">
                 <i class="fas fa-clock"></i> Horário de Saída
             </label>
-            <input type="datetime-local" id="saida-vis-hora" style="margin-bottom:1.25rem; font-size:16px;">
+            <input type="datetime-local" id="saida-vis-hora" style="margin-bottom:1.25rem;">
             <button onclick="confirmarSaidaVisitante()"
                 style="width:100%; background:linear-gradient(135deg,var(--danger),#991b1b); color:white; border:none; padding:0.85rem 1rem; border-radius:8px; cursor:pointer; font-weight:700; font-size:0.95rem; font-family:'Plus Jakarta Sans',sans-serif; display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:8px; min-height:48px;">
                 <i class="fas fa-check-circle"></i> Confirmar Saída
@@ -130,7 +130,7 @@
             <label style="font-size:0.75rem; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">
                 <i class="fas fa-clock"></i> Data e Hora do Encerramento
             </label>
-            <input type="datetime-local" id="concluir-hora" style="margin-bottom:1.25rem; font-size:16px;">
+            <input type="datetime-local" id="concluir-hora" style="margin-bottom:1.25rem;">
             <button onclick="confirmarConclusaoDemanda()"
                 style="width:100%; background:linear-gradient(135deg,var(--success),#047857); color:white; border:none; padding:0.85rem 1rem; border-radius:8px; cursor:pointer; font-weight:700; font-size:0.95rem; font-family:'Plus Jakarta Sans',sans-serif; display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:8px; min-height:48px;">
                 <i class="fas fa-check-circle"></i> Confirmar Conclusão
@@ -155,12 +155,12 @@
                 <label for="datas-inicio">Início do atendimento</label>
                 <button type="button" class="datas-limpar" onclick="limparDataDemanda('datas-inicio')">Limpar</button>
             </div>
-            <input type="datetime-local" id="datas-inicio" style="margin-bottom:1rem; font-size:16px;">
+            <input type="datetime-local" id="datas-inicio" style="margin-bottom:1rem;">
             <div class="datas-campo">
                 <label for="datas-fim">Conclusão</label>
                 <button type="button" class="datas-limpar" onclick="limparDataDemanda('datas-fim')">Limpar</button>
             </div>
-            <input type="datetime-local" id="datas-fim" style="margin-bottom:0.75rem; font-size:16px;">
+            <input type="datetime-local" id="datas-fim" style="margin-bottom:0.75rem;">
             <p id="datas-aviso" class="datas-aviso" role="status" aria-live="polite"></p>
             <div class="btn-container" style="justify-content:flex-end;">
                 <button type="button" class="btn-cancel" style="display:inline-flex; align-items:center; justify-content:center;" onclick="fecharModalDatas()">Cancelar</button>
@@ -489,9 +489,9 @@
                 </div>
                 <div class="card">
                     <div class="filter-container">
-                        <div class="filter-group filtro-chip"><label for="filtro-mes-vis" data-cel="Mês">Mês de Referência:</label><input type="month" id="filtro-mes-vis" onchange="window.renderizarApenasVisitantes()"></div>
-                        <div class="filter-group filtro-chip"><label for="filtro-dia-vis" data-cel="Dia">Dia:</label><input type="date" id="filtro-dia-vis" onchange="window.renderizarApenasVisitantes()"></div>
-                        <div class="filter-group filtro-busca"><label for="filtro-busca-vis">Buscar (Nome/Doc/Empresa):</label><input type="text" id="filtro-busca-vis" onkeyup="window.renderizarApenasVisitantes()" placeholder="Digite para filtrar..." data-cel="Buscar nome, documento ou empresa"></div>
+                        <div class="filtro-busca"><label for="filtro-busca-vis">Buscar (Nome/Doc/Empresa):</label><input type="text" id="filtro-busca-vis" onkeyup="window.renderizarApenasVisitantes()" placeholder="Buscar nome, documento ou empresa"></div>
+                        <div class="filtro-chip"><label for="filtro-mes-vis">Mês</label><input type="month" id="filtro-mes-vis" onchange="window.renderizarApenasVisitantes()"></div>
+                        <div class="filtro-chip"><label for="filtro-dia-vis">Dia</label><input type="date" id="filtro-dia-vis" onchange="window.renderizarApenasVisitantes()"></div>
                         <button id="btn-export-visitantes" class="btn-excel" onclick="exportarExcel('visitantes')"><i class="fas fa-file-excel"></i> Exportar</button>
                     </div>
                     <div class="table-container tc-cartoes">
@@ -513,9 +513,9 @@
                 </div>
                 <div class="card">
                     <div class="filter-container">
-                        <div class="filter-group filtro-chip"><label for="filtro-mes-frota" data-cel="Mês">Mês Ref:</label><input type="month" id="filtro-mes-frota" onchange="window.renderizarApenasFrota()"></div>
-                        <div class="filter-group filtro-chip"><label for="filtro-dia-frota" data-cel="Dia">Dia:</label><input type="date" id="filtro-dia-frota" onchange="window.renderizarApenasFrota()"></div>
-                        <div class="filter-group filtro-busca"><label for="filtro-busca-frota">Buscar:</label><input type="text" id="filtro-busca-frota" onkeyup="window.renderizarApenasFrota()" placeholder="Nome/Placa..." data-cel="Buscar condutor, placa ou setor"></div>
+                        <div class="filtro-busca"><label for="filtro-busca-frota">Buscar:</label><input type="text" id="filtro-busca-frota" onkeyup="window.renderizarApenasFrota()" placeholder="Buscar condutor, placa ou setor"></div>
+                        <div class="filtro-chip"><label for="filtro-mes-frota">Mês</label><input type="month" id="filtro-mes-frota" onchange="window.renderizarApenasFrota()"></div>
+                        <div class="filtro-chip"><label for="filtro-dia-frota">Dia</label><input type="date" id="filtro-dia-frota" onchange="window.renderizarApenasFrota()"></div>
                         <button id="btn-export-veiculos" class="btn-excel" onclick="exportarExcel('frota')"><i class="fas fa-file-excel"></i> Exportar</button>
                     </div>
                     <div class="table-container tc-cartoes">
@@ -540,9 +540,9 @@
                 <aside class="card ev-agenda" id="ev-agenda" aria-label="Agenda do mês"></aside>
                 <div class="card">
                     <div class="filter-container">
-                        <div class="filter-group filtro-chip"><label for="filtro-mes-evento" data-cel="Mês">Filtrar Mês:</label><input type="month" id="filtro-mes-evento" onchange="window.renderizarApenasEventos()"></div>
-                        <div class="filter-group filtro-chip"><label for="filtro-dia-evento" data-cel="Dia">Dia:</label><input type="date" id="filtro-dia-evento" onchange="window.renderizarApenasEventos()"></div>
-                        <div class="filter-group filtro-busca"><label for="filtro-busca-evento">Buscar:</label><input type="text" id="filtro-busca-evento" onkeyup="window.renderizarApenasEventos()" placeholder="Nome do evento..." data-cel="Buscar evento, local ou organizador"></div>
+                        <div class="filtro-busca"><label for="filtro-busca-evento">Buscar:</label><input type="text" id="filtro-busca-evento" onkeyup="window.renderizarApenasEventos()" placeholder="Buscar evento, local ou organizador"></div>
+                        <div class="filtro-chip"><label for="filtro-mes-evento">Mês</label><input type="month" id="filtro-mes-evento" onchange="window.renderizarApenasEventos()"></div>
+                        <div class="filtro-chip"><label for="filtro-dia-evento">Dia</label><input type="date" id="filtro-dia-evento" onchange="window.renderizarApenasEventos()"></div>
                         <button id="btn-export-eventos" class="btn-excel" onclick="exportarExcel('eventos')"><i class="fas fa-file-excel"></i> Exportar</button>
                     </div>
                     <div class="table-container tc-cartoes">
@@ -564,12 +564,12 @@
                 </div>
                 <div class="card">
                     <div class="filter-container">
-                        <div class="filter-group filtro-chip"><label for="filtro-mes-cracha" data-cel="Mês">Filtrar Mês:</label><input type="month" id="filtro-mes-cracha" onchange="window.renderizarApenasCrachas()"></div>
-                        <div class="filter-group filtro-chip"><label for="filtro-dia-cracha" data-cel="Dia">Dia:</label><input type="date" id="filtro-dia-cracha" onchange="window.renderizarApenasCrachas()"></div>
-                        <div class="filter-group filtro-busca"><label for="filtro-busca-cracha">Buscar (Nome/Setor/RG):</label><input type="text" id="filtro-busca-cracha" onkeyup="window.renderizarApenasCrachas()" placeholder="Digite para buscar..." data-cel="Buscar nome, setor ou RG"></div>
-                        <div class="filter-group filtro-chip"><label for="filtro-status-cracha">Status:</label>
+                        <div class="filtro-busca"><label for="filtro-busca-cracha">Buscar (Nome/Setor/RG):</label><input type="text" id="filtro-busca-cracha" onkeyup="window.renderizarApenasCrachas()" placeholder="Buscar nome, setor ou RG"></div>
+                        <div class="filtro-chip"><label for="filtro-mes-cracha">Mês</label><input type="month" id="filtro-mes-cracha" onchange="window.renderizarApenasCrachas()"></div>
+                        <div class="filtro-chip"><label for="filtro-dia-cracha">Dia</label><input type="date" id="filtro-dia-cracha" onchange="window.renderizarApenasCrachas()"></div>
+                        <div class="filtro-chip"><label for="filtro-status-cracha">Status:</label>
                             <select id="filtro-status-cracha" onchange="window.renderizarApenasCrachas()">
-                                <option value="" data-cel="Status: todos">Todos</option><option value="Solicitado">Solicitados</option><option value="Confeccionado">Prontos</option><option value="Entregue">Entregues</option>
+                                <option value="">Status: todos</option><option value="Solicitado">Solicitados</option><option value="Confeccionado">Prontos</option><option value="Entregue">Entregues</option>
                             </select>
                         </div>
                         <button id="btn-export-crachas" class="btn-excel" onclick="exportarExcel('crachas')"><i class="fas fa-file-excel"></i> Exportar</button>
@@ -599,12 +599,12 @@
                 </div>
                 <div class="card">
                     <div class="filter-container">
-                        <div class="filter-group filtro-chip"><label for="filtro-mes-oco" data-cel="Mês">Mês Ref:</label><input type="month" id="filtro-mes-oco" onchange="window.renderizarApenasOcorrencias()"></div>
-                        <div class="filter-group filtro-chip"><label for="filtro-dia-oco" data-cel="Dia">Dia:</label><input type="date" id="filtro-dia-oco" onchange="window.renderizarApenasOcorrencias()"></div>
-                        <div class="filter-group filtro-busca"><label for="filtro-busca-oco">Buscar:</label><input type="text" id="filtro-busca-oco" onkeyup="window.renderizarApenasOcorrencias()" placeholder="Local, descrição..." data-cel="Buscar local, categoria ou descrição"></div>
-                        <div class="filter-group filtro-chip"><label for="filtro-status-oco">Status:</label>
+                        <div class="filtro-busca"><label for="filtro-busca-oco">Buscar:</label><input type="text" id="filtro-busca-oco" onkeyup="window.renderizarApenasOcorrencias()" placeholder="Buscar local, categoria ou descrição"></div>
+                        <div class="filtro-chip"><label for="filtro-mes-oco">Mês</label><input type="month" id="filtro-mes-oco" onchange="window.renderizarApenasOcorrencias()"></div>
+                        <div class="filtro-chip"><label for="filtro-dia-oco">Dia</label><input type="date" id="filtro-dia-oco" onchange="window.renderizarApenasOcorrencias()"></div>
+                        <div class="filtro-chip"><label for="filtro-status-oco">Status:</label>
                             <select id="filtro-status-oco" onchange="window.renderizarApenasOcorrencias()">
-                                <option value="" data-cel="Status: todos">Todos</option>
+                                <option value="">Status: todos</option>
                                 <option value="Aberta">Aberta</option>
                                 <option value="Em Tratativa">Em Tratativa</option>
                                 <option value="Encerrada">Encerrada</option>
@@ -688,11 +688,11 @@
             <form id="form-demanda">
                         <input type="hidden" id="demanda-id-edit" value="">
                         <div class="form-grid">
-                            <label class="campo"><span>Nº da O.S. <small>opcional</small></span><input type="text" id="demanda-numero-os" placeholder="Nº da O.S. (Opcional)" data-cel=""></label>
-                            <label class="campo"><span>Descrição do serviço</span><input type="text" id="demanda-titulo" placeholder="Descrição do Serviço" data-cel="" required></label>
-                            <label class="campo"><span>Local / Setor</span><input type="text" id="demanda-setor" placeholder="Local / Setor" data-cel="" required></label>
-                            <label class="campo"><span>Nome do solicitante</span><input type="text" id="demanda-solicitante" placeholder="Nome do Solicitante" data-cel="" required></label>
-                            <label class="campo"><span>Empresa executante / Contratada</span><input type="text" id="demanda-contratada" placeholder="Empresa Executante / Contratada" data-cel="" list="lista-contratadas"></label>
+                            <label class="campo curto"><span>Nº da O.S. <small>opcional</small></span><input type="text" id="demanda-numero-os"></label>
+                            <label class="campo longo"><span>Descrição do serviço</span><input type="text" id="demanda-titulo" required></label>
+                            <label class="campo"><span>Local / Setor</span><input type="text" id="demanda-setor" required></label>
+                            <label class="campo"><span>Nome do solicitante</span><input type="text" id="demanda-solicitante" required></label>
+                            <label class="campo"><span>Empresa executante / Contratada</span><input type="text" id="demanda-contratada" list="lista-contratadas"></label>
                             <datalist id="lista-contratadas">
                                 <option value="EQUIPE INTERNA"><option value="LIMPEZA"><option value="MANUTENÇÃO PREDIAL">
                                 <option value="AR CONDICIONADO"><option value="ELEVADORES"><option value="VIGILÂNCIA">
@@ -700,21 +700,20 @@
                                 <option value="BOMBEIRO"><option value="PURIFICADOR DE ÁGUA">
                             </datalist>
                             <label class="campo"><span>Prioridade</span><select id="demanda-prioridade">
-                                <option value="Baixa" data-cel="Baixa">Prioridade Baixa</option>
-                                <option value="Média" data-cel="Média">Prioridade Média</option>
-                                <option value="Alta" data-cel="Alta">Prioridade Alta</option>
+                                <option value="Baixa">Baixa</option>
+                                <option value="Média">Média</option>
+                                <option value="Alta">Alta</option>
                             </select></label>
-                            <div class="meio"><label style="font-size:0.8rem">Data</label><input type="date" id="demanda-data" required></div>
-                            <div class="meio"><label style="font-size:0.8rem">Horário</label><input type="time" id="demanda-hora" required></div>
-                            <label class="campo"><span>Status</span><select id="demanda-status-edit" style="display:none" onchange="toggleEncerramento()">
+                            <label class="campo meio"><span>Data</span><input type="date" id="demanda-data" required></label>
+                            <label class="campo meio"><span>Horário</span><input type="time" id="demanda-hora" required></label>
+                            <label class="campo largo"><span>Status</span><select id="demanda-status-edit" style="display:none" onchange="toggleEncerramento()">
                                 <option value="Pendente">Pendente</option>
                                 <option value="Em Andamento">Em Andamento</option>
                                 <option value="Concluído">Concluído</option>
                             </select></label>
-                            <div id="demanda-encerramento-wrap" style="display:none">
-                                <label style="font-size:0.8rem;color:var(--success);font-weight:600"><i class="fas fa-clock"></i> <span data-cel="Hora de encerramento">Hora de Encerramento</span></label>
-                                <input type="datetime-local" id="demanda-data-fim" style="border:2px solid var(--success);border-radius:var(--radius-sm);">
-                                <small style="color:var(--text-muted);font-size:0.72rem;">Deixe vazio para usar horário automático</small>
+                            <div id="demanda-encerramento-wrap" class="largo" style="display:none">
+                                <label class="campo"><span>Hora de encerramento</span><input type="datetime-local" id="demanda-data-fim"></label>
+                                <small class="campo-nota">Deixe vazio para usar horário automático</small>
                             </div>
                         </div>
                         <div class="btn-container">
@@ -726,25 +725,24 @@
     </aside>
     <aside id="painel-predial" class="painel-form no-print" role="dialog" aria-modal="true" aria-labelledby="titulo-form-predial" tabindex="-1" style="--cor-modulo: var(--predial);">
         <div class="painel-cabecalho">
-            <h2 id="titulo-form-predial" style="color:var(--predial);"><i class="fas fa-hammer" style="color:var(--predial)"></i> Nova Solicitação — Manutenção Predial</h2>
+            <h2 id="titulo-form-predial"><i class="fas fa-hammer" style="color:var(--predial)"></i> Nova Solicitação — Manutenção Predial</h2>
             <button type="button" class="painel-fechar" onclick="fecharPainel()" aria-label="Fechar"><i class="fas fa-xmark" aria-hidden="true"></i></button>
         </div>
         <div class="painel-corpo">
             <form id="form-predial">
                         <input type="hidden" id="predial-id-edit" value="">
                         <div class="form-grid">
-                            <label class="campo"><span>Nº da O.S. <small>opcional</small></span><input type="text" id="predial-numero-os" placeholder="Nº da O.S. (Opcional)" data-cel=""></label>
-                            <label class="campo"><span>Descrição do serviço</span><input type="text" id="predial-titulo" placeholder="Descrição do Serviço" data-cel="" required></label>
-                            <label class="campo"><span>Local / Setor</span><input type="text" id="predial-setor" placeholder="Local / Setor" data-cel="" required></label>
-                            <label class="campo"><span>Nome do solicitante</span><input type="text" id="predial-solicitante" placeholder="Nome do Solicitante" data-cel="" required></label>
-                            <label class="campo"><span>Prioridade</span><select id="predial-prioridade"><option value="Baixa" data-cel="Baixa">Prioridade Baixa</option><option value="Média" data-cel="Média">Prioridade Média</option><option value="Alta" data-cel="Alta">Prioridade Alta</option></select></label>
-                            <div class="meio"><label style="font-size:0.8rem">Data</label><input type="date" id="predial-data" required></div>
-                            <div class="meio"><label style="font-size:0.8rem">Horário</label><input type="time" id="predial-hora" required></div>
-                            <label class="campo"><span>Status</span><select id="predial-status-edit" style="display:none" onchange="toggleEncerramentoEspecifico('predial')"><option value="Pendente">Pendente</option><option value="Em Andamento">Em Andamento</option><option value="Concluído">Concluído</option></select></label>
-                            <div id="predial-encerramento-wrap" style="display:none">
-                                <label style="font-size:0.8rem;color:var(--success);font-weight:600"><i class="fas fa-clock"></i> <span data-cel="Hora de encerramento">Hora de Encerramento</span></label>
-                                <input type="datetime-local" id="predial-data-fim" style="border:2px solid var(--success);border-radius:var(--radius-sm);">
-                                <small style="color:var(--text-muted);font-size:0.72rem;">Deixe vazio para usar horário automático</small>
+                            <label class="campo curto"><span>Nº da O.S. <small>opcional</small></span><input type="text" id="predial-numero-os"></label>
+                            <label class="campo longo"><span>Descrição do serviço</span><input type="text" id="predial-titulo" required></label>
+                            <label class="campo"><span>Local / Setor</span><input type="text" id="predial-setor" required></label>
+                            <label class="campo"><span>Nome do solicitante</span><input type="text" id="predial-solicitante" required></label>
+                            <label class="campo curto"><span>Prioridade</span><select id="predial-prioridade"><option value="Baixa">Baixa</option><option value="Média">Média</option><option value="Alta">Alta</option></select></label>
+                            <label class="campo meio curto"><span>Data</span><input type="date" id="predial-data" required></label>
+                            <label class="campo meio curto"><span>Horário</span><input type="time" id="predial-hora" required></label>
+                            <label class="campo largo"><span>Status</span><select id="predial-status-edit" style="display:none" onchange="toggleEncerramentoEspecifico('predial')"><option value="Pendente">Pendente</option><option value="Em Andamento">Em Andamento</option><option value="Concluído">Concluído</option></select></label>
+                            <div id="predial-encerramento-wrap" class="largo" style="display:none">
+                                <label class="campo"><span>Hora de encerramento</span><input type="datetime-local" id="predial-data-fim"></label>
+                                <small class="campo-nota">Deixe vazio para usar horário automático</small>
                             </div>
                         </div>
                         <div class="btn-container"><button type="submit" id="btn-submit-predial" class="btn-primary" style="background:linear-gradient(135deg,var(--predial),#dc2626);">Registrar Manutenção</button><button type="button" id="btn-cancel-predial" class="btn-cancel"  onclick="fecharPainel()">Cancelar</button></div>
@@ -753,25 +751,24 @@
     </aside>
     <aside id="painel-ar" class="painel-form no-print" role="dialog" aria-modal="true" aria-labelledby="titulo-form-ar" tabindex="-1" style="--cor-modulo: var(--ar);">
         <div class="painel-cabecalho">
-            <h2 id="titulo-form-ar" style="color:var(--ar);"><i class="fas fa-snowflake" style="color:var(--ar)"></i> Nova Solicitação — Ar Condicionado</h2>
+            <h2 id="titulo-form-ar"><i class="fas fa-snowflake" style="color:var(--ar)"></i> Nova Solicitação — Ar Condicionado</h2>
             <button type="button" class="painel-fechar" onclick="fecharPainel()" aria-label="Fechar"><i class="fas fa-xmark" aria-hidden="true"></i></button>
         </div>
         <div class="painel-corpo">
             <form id="form-ar">
                         <input type="hidden" id="ar-id-edit" value="">
                         <div class="form-grid">
-                            <label class="campo"><span>Nº da O.S. <small>opcional</small></span><input type="text" id="ar-numero-os" placeholder="Nº da O.S. (Opcional)" data-cel=""></label>
-                            <label class="campo"><span>Descrição do serviço</span><input type="text" id="ar-titulo" placeholder="Descrição do Serviço" data-cel="" required></label>
-                            <label class="campo"><span>Local / Setor</span><input type="text" id="ar-setor" placeholder="Local / Setor" data-cel="" required></label>
-                            <label class="campo"><span>Nome do solicitante</span><input type="text" id="ar-solicitante" placeholder="Nome do Solicitante" data-cel="" required></label>
-                            <label class="campo"><span>Prioridade</span><select id="ar-prioridade"><option value="Baixa" data-cel="Baixa">Prioridade Baixa</option><option value="Média" data-cel="Média">Prioridade Média</option><option value="Alta" data-cel="Alta">Prioridade Alta</option></select></label>
-                            <div class="meio"><label style="font-size:0.8rem">Data</label><input type="date" id="ar-data" required></div>
-                            <div class="meio"><label style="font-size:0.8rem">Horário</label><input type="time" id="ar-hora" required></div>
-                            <label class="campo"><span>Status</span><select id="ar-status-edit" style="display:none" onchange="toggleEncerramentoEspecifico('ar')"><option value="Pendente">Pendente</option><option value="Em Andamento">Em Andamento</option><option value="Concluído">Concluído</option></select></label>
-                            <div id="ar-encerramento-wrap" style="display:none">
-                                <label style="font-size:0.8rem;color:var(--success);font-weight:600"><i class="fas fa-clock"></i> <span data-cel="Hora de encerramento">Hora de Encerramento</span></label>
-                                <input type="datetime-local" id="ar-data-fim" style="border:2px solid var(--success);border-radius:var(--radius-sm);">
-                                <small style="color:var(--text-muted);font-size:0.72rem;">Deixe vazio para usar horário automático</small>
+                            <label class="campo curto"><span>Nº da O.S. <small>opcional</small></span><input type="text" id="ar-numero-os"></label>
+                            <label class="campo longo"><span>Descrição do serviço</span><input type="text" id="ar-titulo" required></label>
+                            <label class="campo"><span>Local / Setor</span><input type="text" id="ar-setor" required></label>
+                            <label class="campo"><span>Nome do solicitante</span><input type="text" id="ar-solicitante" required></label>
+                            <label class="campo curto"><span>Prioridade</span><select id="ar-prioridade"><option value="Baixa">Baixa</option><option value="Média">Média</option><option value="Alta">Alta</option></select></label>
+                            <label class="campo meio curto"><span>Data</span><input type="date" id="ar-data" required></label>
+                            <label class="campo meio curto"><span>Horário</span><input type="time" id="ar-hora" required></label>
+                            <label class="campo largo"><span>Status</span><select id="ar-status-edit" style="display:none" onchange="toggleEncerramentoEspecifico('ar')"><option value="Pendente">Pendente</option><option value="Em Andamento">Em Andamento</option><option value="Concluído">Concluído</option></select></label>
+                            <div id="ar-encerramento-wrap" class="largo" style="display:none">
+                                <label class="campo"><span>Hora de encerramento</span><input type="datetime-local" id="ar-data-fim"></label>
+                                <small class="campo-nota">Deixe vazio para usar horário automático</small>
                             </div>
                         </div>
                         <div class="btn-container"><button type="submit" id="btn-submit-ar" class="btn-primary" style="background:linear-gradient(135deg,var(--ar),#1d4ed8);">Registrar Ar Condicionado</button><button type="button" id="btn-cancel-ar" class="btn-cancel"  onclick="fecharPainel()">Cancelar</button></div>
@@ -780,25 +777,24 @@
     </aside>
     <aside id="painel-limpeza" class="painel-form no-print" role="dialog" aria-modal="true" aria-labelledby="titulo-form-limpeza" tabindex="-1" style="--cor-modulo: var(--limpeza);">
         <div class="painel-cabecalho">
-            <h2 id="titulo-form-limpeza" style="color:var(--limpeza);"><i class="fas fa-broom" style="color:var(--limpeza)"></i> Nova Solicitação — Limpeza</h2>
+            <h2 id="titulo-form-limpeza"><i class="fas fa-broom" style="color:var(--limpeza)"></i> Nova Solicitação — Limpeza</h2>
             <button type="button" class="painel-fechar" onclick="fecharPainel()" aria-label="Fechar"><i class="fas fa-xmark" aria-hidden="true"></i></button>
         </div>
         <div class="painel-corpo">
             <form id="form-limpeza">
                         <input type="hidden" id="limpeza-id-edit" value="">
                         <div class="form-grid">
-                            <label class="campo"><span>Nº da O.S. <small>opcional</small></span><input type="text" id="limpeza-numero-os" placeholder="Nº da O.S. (Opcional)" data-cel=""></label>
-                            <label class="campo"><span>Descrição do serviço</span><input type="text" id="limpeza-titulo" placeholder="Descrição do Serviço" data-cel="" required></label>
-                            <label class="campo"><span>Local / Setor</span><input type="text" id="limpeza-setor" placeholder="Local / Setor" data-cel="" required></label>
-                            <label class="campo"><span>Nome do solicitante</span><input type="text" id="limpeza-solicitante" placeholder="Nome do Solicitante" data-cel="" required></label>
-                            <label class="campo"><span>Prioridade</span><select id="limpeza-prioridade"><option value="Baixa" data-cel="Baixa">Prioridade Baixa</option><option value="Média" data-cel="Média">Prioridade Média</option><option value="Alta" data-cel="Alta">Prioridade Alta</option></select></label>
-                            <div class="meio"><label style="font-size:0.8rem">Data</label><input type="date" id="limpeza-data" required></div>
-                            <div class="meio"><label style="font-size:0.8rem">Horário</label><input type="time" id="limpeza-hora" required></div>
-                            <label class="campo"><span>Status</span><select id="limpeza-status-edit" style="display:none" onchange="toggleEncerramentoEspecifico('limpeza')"><option value="Pendente">Pendente</option><option value="Em Andamento">Em Andamento</option><option value="Concluído">Concluído</option></select></label>
-                            <div id="limpeza-encerramento-wrap" style="display:none">
-                                <label style="font-size:0.8rem;color:var(--success);font-weight:600"><i class="fas fa-clock"></i> <span data-cel="Hora de encerramento">Hora de Encerramento</span></label>
-                                <input type="datetime-local" id="limpeza-data-fim" style="border:2px solid var(--success);border-radius:var(--radius-sm);">
-                                <small style="color:var(--text-muted);font-size:0.72rem;">Deixe vazio para usar horário automático</small>
+                            <label class="campo curto"><span>Nº da O.S. <small>opcional</small></span><input type="text" id="limpeza-numero-os"></label>
+                            <label class="campo longo"><span>Descrição do serviço</span><input type="text" id="limpeza-titulo" required></label>
+                            <label class="campo"><span>Local / Setor</span><input type="text" id="limpeza-setor" required></label>
+                            <label class="campo"><span>Nome do solicitante</span><input type="text" id="limpeza-solicitante" required></label>
+                            <label class="campo curto"><span>Prioridade</span><select id="limpeza-prioridade"><option value="Baixa">Baixa</option><option value="Média">Média</option><option value="Alta">Alta</option></select></label>
+                            <label class="campo meio curto"><span>Data</span><input type="date" id="limpeza-data" required></label>
+                            <label class="campo meio curto"><span>Horário</span><input type="time" id="limpeza-hora" required></label>
+                            <label class="campo largo"><span>Status</span><select id="limpeza-status-edit" style="display:none" onchange="toggleEncerramentoEspecifico('limpeza')"><option value="Pendente">Pendente</option><option value="Em Andamento">Em Andamento</option><option value="Concluído">Concluído</option></select></label>
+                            <div id="limpeza-encerramento-wrap" class="largo" style="display:none">
+                                <label class="campo"><span>Hora de encerramento</span><input type="datetime-local" id="limpeza-data-fim"></label>
+                                <small class="campo-nota">Deixe vazio para usar horário automático</small>
                             </div>
                         </div>
                         <div class="btn-container"><button type="submit" id="btn-submit-limpeza" class="btn-primary" style="background:linear-gradient(135deg,var(--limpeza),#059669);">Registrar Limpeza</button><button type="button" id="btn-cancel-limpeza" class="btn-cancel"  onclick="fecharPainel()">Cancelar</button></div>
@@ -826,14 +822,14 @@
                             <input type="hidden" id="vis-foto-base64">
                         </div></div>
                         <div class="form-grid">
-                            <label class="campo"><span>Nome completo</span><input type="text" id="vis-nome" placeholder="Nome Completo" data-cel="" required></label>
-                            <label class="campo"><span>Documento</span><input type="text" id="vis-doc" placeholder="Documento (RG/CPF)" data-cel="RG ou CPF" required></label>
-                            <label class="campo"><span>Empresa <small>opcional</small></span><input type="text" id="vis-empresa" placeholder="Empresa (Opcional)" data-cel=""></label>
-                            <label class="campo"><span>E-mail / Telefone</span><input type="text" id="vis-contato" placeholder="E-mail / Telefone" data-cel=""></label>
-                            <label class="campo"><span>Pessoa responsável</span><input type="text" id="vis-responsavel" placeholder="Pessoa Responsável (Anfitrião)" data-cel="Anfitrião" required></label>
-                            <label class="campo"><span>Finalidade da visita</span><input type="text" id="vis-finalidade" placeholder="Finalidade da Visita" data-cel="" required></label>
-                            <div><label style="font-size:0.8rem" data-cel="Hora de entrada (automática)">Hora Entrada (Automático)</label><input type="datetime-local" id="vis-entrada" required></div>
-                            <label class="campo"><span>Status</span><select id="vis-status-edit" style="display:none"><option value="Ativo">Na Empresa</option><option value="Saiu">Saiu</option></select></label>
+                            <label class="campo largo"><span>Nome completo</span><input type="text" id="vis-nome" required></label>
+                            <label class="campo"><span>Documento</span><input type="text" id="vis-doc" placeholder="RG ou CPF" required></label>
+                            <label class="campo"><span>Empresa <small>opcional</small></span><input type="text" id="vis-empresa"></label>
+                            <label class="campo"><span>E-mail / Telefone</span><input type="text" id="vis-contato"></label>
+                            <label class="campo"><span>Pessoa responsável</span><input type="text" id="vis-responsavel" placeholder="Anfitrião" required></label>
+                            <label class="campo"><span>Finalidade da visita</span><input type="text" id="vis-finalidade" required></label>
+                            <label class="campo"><span>Hora de entrada (automática)</span><input type="datetime-local" id="vis-entrada" required></label>
+                            <label class="campo largo"><span>Status</span><select id="vis-status-edit" style="display:none"><option value="Ativo">Na Empresa</option><option value="Saiu">Saiu</option></select></label>
                         </div>
                         <div class="btn-container">
                             <button type="submit" class="btn-primary" id="btn-submit-vis">Registrar Entrada</button>
@@ -851,17 +847,17 @@
             <form id="form-veiculo">
                         <input type="hidden" id="veiculo-id-edit" value="">
                         <div class="campo"><span>Tipo de entrada</span><div class="tipo-selector" role="radiogroup" aria-label="Tipo de entrada">
-                            <label class="radio-label"><input type="radio" name="tipoFluxo" id="radio-servidor" value="servidor" checked onclick="atualizarLabels()"><span style="color:var(--servidor);font-weight:700;">Entrada Servidor</span></label>
-                            <label class="radio-label"><input type="radio" name="tipoFluxo" id="radio-visitante" value="visitante" onclick="atualizarLabels()"><span style="color:var(--visitante);font-weight:700;">Entrada Visitante</span></label>
+                            <label class="radio-label"><input type="radio" name="tipoFluxo" id="radio-servidor" value="servidor" checked onclick="atualizarLabels()"><span>Entrada Servidor</span></label>
+                            <label class="radio-label"><input type="radio" name="tipoFluxo" id="radio-visitante" value="visitante" onclick="atualizarLabels()"><span>Entrada Visitante</span></label>
                         </div></div>
                         <div class="form-grid">
-                            <label class="campo"><span>Veículo</span><input type="text" id="veiculo-carro" placeholder="Veículo (Modelo - Placa)" data-cel="Modelo - Placa" required></label>
-                            <label class="campo"><span>Nome do condutor</span><input type="text" id="veiculo-motorista" placeholder="Nome do Condutor" data-cel="" required></label>
-                            <label class="campo"><span>Setor</span><input type="text" id="veiculo-setor" placeholder="Setor" data-cel="" required></label>
-                            <label class="campo"><span>Ramal / Contato</span><input type="text" id="veiculo-contato" placeholder="Ramal / Contato" data-cel=""></label>
-                            <label class="campo"><span>Observação / Destino</span><input type="text" id="veiculo-destino" placeholder="Obs / Destino" data-cel=""></label>
-                            <div><label style="font-size:0.8rem" data-cel="Hora de entrada (automática)">Hora Entrada (Automático)</label><input type="datetime-local" id="veiculo-hora-saida" required></div>
-                            <div id="container-status-veiculo" style="display:none"><label style="font-size:0.8rem;color:var(--edit)">Status</label><select id="veiculo-status-edit"><option value="Aberto">Estacionado</option><option value="Fechado">Finalizado</option></select></div>
+                            <label class="campo"><span>Veículo</span><input type="text" id="veiculo-carro" placeholder="Modelo - Placa" required></label>
+                            <label class="campo"><span>Nome do condutor</span><input type="text" id="veiculo-motorista" required></label>
+                            <label class="campo"><span>Setor</span><input type="text" id="veiculo-setor" required></label>
+                            <label class="campo"><span>Ramal / Contato</span><input type="text" id="veiculo-contato"></label>
+                            <label class="campo"><span>Observação / Destino</span><input type="text" id="veiculo-destino"></label>
+                            <label class="campo"><span>Hora de entrada (automática)</span><input type="datetime-local" id="veiculo-hora-saida" required></label>
+                            <div id="container-status-veiculo" class="largo" style="display:none"><label class="campo"><span>Status</span><select id="veiculo-status-edit"><option value="Aberto">Estacionado</option><option value="Fechado">Finalizado</option></select></label></div>
                         </div>
                         <div class="btn-container">
                             <button type="submit" class="btn-primary" id="btn-submit-veiculo">Registrar Entrada</button>
@@ -879,20 +875,20 @@
             <form id="form-evento">
                         <input type="hidden" id="evento-id-edit" value="">
                         <div class="campo"><span>Tipo de evento</span><div class="tipo-selector" role="radiogroup" aria-label="Tipo de evento">
-                            <label class="radio-label"><input type="radio" name="tipoEvento" value="Interno" checked> <span style="color:var(--primary);font-weight:700;">Interno</span></label>
-                            <label class="radio-label"><input type="radio" name="tipoEvento" value="Externo"> <span style="color:var(--evento);font-weight:700;">Externo</span></label>
+                            <label class="radio-label"><input type="radio" name="tipoEvento" value="Interno" checked> <span>Interno</span></label>
+                            <label class="radio-label"><input type="radio" name="tipoEvento" value="Externo"> <span>Externo</span></label>
                         </div></div>
                         <div class="form-grid">
-                            <label class="campo"><span>Nome do evento / Reunião</span><input type="text" id="evento-nome" placeholder="Nome do Evento / Reunião" data-cel="" required></label>
-                            <label class="campo"><span>Organizador / Responsável</span><input type="text" id="evento-organizador" placeholder="Organizador / Responsável" data-cel="" required></label>
-                            <div class="meio"><label style="font-size:0.8rem" data-cel="Data do evento">Data do Evento</label><input type="date" id="evento-data" required></div>
-                            <div class="meio"><label style="font-size:0.8rem" data-cel="Público estimado">Público Estimado</label><input type="number" id="evento-publico" placeholder="Qtd. Pessoas" data-cel="Quantidade" required></div>
-                            <label class="campo"><span>Local</span><input type="text" id="evento-local" placeholder="Local (Ex: Auditório, Sala 2)" data-cel="Ex.: Auditório, Sala 2" required></label>
+                            <label class="campo largo"><span>Nome do evento / Reunião</span><input type="text" id="evento-nome" required></label>
+                            <label class="campo largo"><span>Organizador / Responsável</span><input type="text" id="evento-organizador" required></label>
+                            <label class="campo meio"><span>Data do evento</span><input type="date" id="evento-data" required></label>
+                            <label class="campo meio"><span>Público estimado</span><input type="number" id="evento-publico" placeholder="Quantidade" required></label>
+                            <label class="campo"><span>Local</span><input type="text" id="evento-local" placeholder="Ex.: Auditório, Sala 2" required></label>
                             <div class="checkbox-wrapper">
                                 <input type="checkbox" id="evento-coffee">
                                 <label for="evento-coffee"><i class="fas fa-coffee"></i> Servir Coffee Break?</label>
                             </div>
-                            <label class="campo ex-largo"><span>Observações e solicitações</span><textarea id="evento-obs" placeholder="Observações e Solicitações..." data-cel="" style="grid-column:1/-1;height:80px;resize:vertical;"></textarea></label>
+                            <label class="campo largo"><span>Observações e solicitações</span><textarea id="evento-obs" rows="2"></textarea></label>
                         </div>
                         <div class="btn-container">
                             <button type="submit" class="btn-primary" id="btn-submit-evento" style="background:linear-gradient(135deg,var(--evento),#be185d);">Salvar Evento</button>
@@ -910,15 +906,15 @@
             <form id="form-cracha">
                         <input type="hidden" id="cracha-id-edit" value="">
                         <div class="form-grid">
-                            <label class="campo"><span>Nome do colaborador</span><input type="text" id="cracha-nome" placeholder="Nome do Colaborador" data-cel="" required style="grid-column:span 2;"></label>
-                            <label class="campo"><span>RG ou CPF</span><input type="text" id="cracha-doc" placeholder="RG ou CPF" data-cel="" required></label>
-                            <label class="campo"><span>Setor</span><input type="text" id="cracha-setor" placeholder="Setor (Ex: Financeiro)" data-cel="Ex.: Financeiro" required></label>
-                            <label class="campo"><span>Cargo</span><input type="text" id="cracha-cargo" placeholder="Cargo (Ex: Analista)" data-cel="Ex.: Analista" required></label>
-                            <label class="campo meio"><span>Sala</span><input type="text" id="cracha-sala" placeholder="Sala (Ex: 65)" data-cel="Ex.: 65" required></label>
-                            <label class="campo meio"><span>Ramal</span><input type="text" id="cracha-ramal" placeholder="Ramal" data-cel=""></label>
+                            <label class="campo largo"><span>Nome do colaborador</span><input type="text" id="cracha-nome" required></label>
+                            <label class="campo"><span>RG ou CPF</span><input type="text" id="cracha-doc" required></label>
+                            <label class="campo"><span>Setor</span><input type="text" id="cracha-setor" placeholder="Ex.: Financeiro" required></label>
+                            <label class="campo"><span>Cargo</span><input type="text" id="cracha-cargo" placeholder="Ex.: Analista" required></label>
+                            <label class="campo meio quarto"><span>Sala</span><input type="text" id="cracha-sala" placeholder="Ex.: 65" required></label>
+                            <label class="campo meio quarto"><span>Ramal</span><input type="text" id="cracha-ramal"></label>
                             <label class="campo"><span>Tipo</span><select id="cracha-tipo"><option value="Definitivo">Crachá Definitivo</option><option value="Provisório">Crachá Provisório</option><option value="Cordão">Apenas Cordão/Presilha</option></select></label>
-                            <div><label style="font-size:0.8rem" data-cel="Data da solicitação">Data Solicitação</label><input type="date" id="cracha-data" required></div>
-                            <label class="campo"><span>Status</span><select id="cracha-status"><option value="Solicitado">Solicitado (Pendente)</option><option value="Confeccionado">Confeccionado (Pronto)</option><option value="Entregue">Entregue ao Usuário</option></select></label>
+                            <label class="campo"><span>Data da solicitação</span><input type="date" id="cracha-data" required></label>
+                            <label class="campo largo"><span>Status</span><select id="cracha-status"><option value="Solicitado">Solicitado (Pendente)</option><option value="Confeccionado">Confeccionado (Pronto)</option><option value="Entregue">Entregue ao Usuário</option></select></label>
                         </div>
                         <div class="btn-container">
                             <button type="submit" class="btn-primary" id="btn-submit-cracha" style="background:linear-gradient(135deg,var(--cracha),#5b21b6);">Salvar Crachá</button>
@@ -936,7 +932,7 @@
             <form id="form-projeto">
                 <input type="hidden" id="projeto-id-edit" value="">
                 <div class="ex-grade pj-form">
-                    <label class="ex-campo ex-largo"><span>Nome do projeto</span><input type="text" id="pj-nome" required placeholder="Ex.: Preventivas de ar condicionado, novembro" data-cel="Ex.: Preventivas de ar condicionado"></label>
+                    <label class="ex-campo largo"><span>Nome do projeto</span><input type="text" id="pj-nome" required placeholder="Ex.: Preventivas de ar condicionado"></label>
                     <label class="ex-campo"><span>Tipo</span><select id="pj-tipo"><option>Aquisição</option><option>Contratação</option><option>Instalação</option><option>Manutenção</option></select></label>
                     <label class="ex-campo"><span>Fase atual</span><select id="pj-fase"><option>Planejamento</option><option>Contratação</option><option>Execução e recebimento</option><option>Concluído</option></select></label>
                     <label class="ex-campo"><span>Unidade</span><select id="pj-unidade"><option>Sede</option><option>Arouche</option><option>Armênia</option><option>EFAPE</option><option>Todas</option></select></label>
@@ -947,9 +943,9 @@
                     <label class="ex-campo"><span>Prazo final <small>opcional</small></span><input type="date" id="pj-prazo"></label>
                     <label class="ex-campo"><span>Origem <small>opcional</small></span><input type="text" id="pj-origem" placeholder="Ex.: relatório da contratada"></label>
                     <label class="ex-campo"><span>Item do PCA <small>opcional</small></span><input type="text" id="pj-pca" placeholder="Item do plano de contratações"></label>
-                    <label class="ex-campo ex-largo" id="pj-contrato-campo" hidden><span>Contrato <small>opcional</small></span><select id="pj-contrato"><option value="">Nenhum</option></select></label>
-                    <label class="ex-campo ex-largo"><span>Objetivo</span><textarea id="pj-objetivo" rows="3" placeholder="O que o projeto precisa entregar"></textarea></label>
-                    <div class="ex-campo ex-largo"><span>Etapas <small>sugeridas pelo tipo; você pode mudar</small></span><ol id="pj-etapas" class="pj-etapas-edit"></ol><button type="button" class="pn-link" id="pj-add-etapa">Adicionar etapa</button></div>
+                    <label class="ex-campo largo" id="pj-contrato-campo" hidden><span>Contrato <small>opcional</small></span><select id="pj-contrato"><option value="">Nenhum</option></select></label>
+                    <label class="ex-campo largo"><span>Objetivo</span><textarea id="pj-objetivo" rows="3" placeholder="O que o projeto precisa entregar"></textarea></label>
+                    <div class="ex-campo largo"><span>Etapas <small>sugeridas pelo tipo; você pode mudar</small></span><ol id="pj-etapas" class="pj-etapas-edit"></ol><button type="button" class="pn-link" id="pj-add-etapa">Adicionar etapa</button></div>
                 </div>
                 <div class="btn-container">
                     <button type="submit" class="btn-primary" id="btn-submit-projeto">Criar projeto</button>
@@ -981,19 +977,19 @@
                 <div class="ex-grade ct-form">
                     <label class="ex-campo"><span>Nº do contrato</span><input type="text" id="ct-numero" required placeholder="Ex.: 016/2024"></label>
                     <label class="ex-campo"><span>CNPJ <small>opcional</small></span><input type="text" id="ct-cnpj" inputmode="numeric" placeholder="00.000.000/0000-00"></label>
-                    <label class="ex-campo ex-largo"><span>Contratada</span><input type="text" id="ct-contratada" required placeholder="Nome da empresa"></label>
+                    <label class="ex-campo largo"><span>Contratada</span><input type="text" id="ct-contratada" required placeholder="Nome da empresa"></label>
                     <label class="ex-campo"><span>Serviço no app</span><select id="ct-servico"><option value="MANUTENÇÃO PREDIAL">Manutenção predial</option><option value="AR CONDICIONADO">Ar condicionado</option><option value="LIMPEZA">Limpeza</option><option value="TELEFONIA">Telefonia</option><option value="COPA">Copa</option><option value="SEGURANÇA E ACESSO">Segurança e acesso</option><option value="SUPORTE TI">Suporte de TI</option><option value="">Outro</option></select></label>
                     <label class="ex-campo"><span>Unidades atendidas</span><select id="ct-unidades"><option>Todas</option><option>Sede</option><option>Arouche</option><option>Armênia</option><option>EFAPE</option></select></label>
-                    <label class="ex-campo ex-largo"><span>Objeto</span><textarea id="ct-objeto" rows="2" placeholder="O que o contrato cobre"></textarea></label>
+                    <label class="ex-campo largo"><span>Objeto</span><textarea id="ct-objeto" rows="2" placeholder="O que o contrato cobre"></textarea></label>
                     <label class="ex-campo meio"><span>Início da vigência</span><input type="date" id="ct-inicio"></label>
                     <label class="ex-campo meio"><span>Fim da vigência</span><input type="date" id="ct-fim"></label>
                     <label class="ex-campo"><span>Valor mensal <small>R$</small></span><input type="text" id="ct-valor" inputmode="decimal" placeholder="0,00"></label>
                     <label class="ex-campo"><span>Avisar antes do fim</span><select id="ct-aviso-dias"><option value="90">90 dias</option><option value="120">120 dias</option><option value="180">180 dias</option></select></label>
                     <label class="ex-campo"><span>Gestor do contrato</span><input type="text" id="ct-gestor"></label>
                     <label class="ex-campo"><span>Fiscal técnico</span><input type="text" id="ct-fiscal"></label>
-                    <label class="ex-campo"><span>Processo SEI <small>opcional</small></span><input type="text" id="ct-sei"></label>
-                    <label class="ex-check ct-ativo"><input type="checkbox" id="ct-ativo" checked> Contrato em acompanhamento</label>
-                    <div class="ex-campo ex-largo ex-foto"><span>Contrato assinado <small>PDF, opcional</small></span>
+                    <label class="ex-campo largo"><span>Processo SEI <small>opcional</small></span><input type="text" id="ct-sei"></label>
+                    <label class="ex-check largo"><input type="checkbox" id="ct-ativo" checked> Contrato em acompanhamento</label>
+                    <div class="ex-campo largo ex-foto"><span>Contrato assinado <small>PDF, opcional</small></span>
                         <div class="ex-foto-linha"><a href="#" class="anexo-abrir" id="ct-pdf-ver" hidden>Ver o contrato atual</a><input type="file" id="ct-pdf" accept="application/pdf" aria-label="Contrato assinado em PDF"></div></div>
                 </div>
                 <div class="btn-container">
@@ -1013,8 +1009,8 @@
                 <label class="ex-campo"><span>Mês</span><input type="month" id="av-mes" required></label>
                 <label class="ex-campo"><span>Conceito</span><select id="av-conceito"><option>Ótimo</option><option selected>Bom</option><option>Regular</option><option>Ruim</option></select></label>
                 <label class="ex-campo"><span>Nota <small>0 a 10, opcional</small></span><input type="number" id="av-nota" min="0" max="10" step="0.5"></label>
-                <label class="ex-campo ex-largo"><span>Observações</span><textarea id="av-obs" rows="3" placeholder="O que pesou na avaliação"></textarea></label>
-                <div class="btn-container ex-largo"><button type="submit" class="btn-primary" id="av-salvar">Salvar avaliação</button><button type="button" class="btn-sec" onclick="fecharAvaliacao()">Fechar</button></div>
+                <label class="ex-campo largo"><span>Observações</span><textarea id="av-obs" rows="3" placeholder="O que pesou na avaliação"></textarea></label>
+                <div class="btn-container largo"><button type="submit" class="btn-primary" id="av-salvar">Salvar avaliação</button><button type="button" class="btn-sec" onclick="fecharAvaliacao()">Fechar</button></div>
             </form>
             <div class="av-historico" id="av-historico"></div>
         </div>
@@ -1022,17 +1018,17 @@
 
     <aside id="painel-ocorrencias" class="painel-form no-print" role="dialog" aria-modal="true" aria-labelledby="titulo-form-ocorrencia" tabindex="-1" style="--cor-modulo: var(--ocorrencia);">
         <div class="painel-cabecalho">
-            <h2 id="titulo-form-ocorrencia" style="color:var(--ocorrencia);"><i class="fas fa-triangle-exclamation" style="color:var(--ocorrencia)"></i> Registrar Ocorrência</h2>
+            <h2 id="titulo-form-ocorrencia"><i class="fas fa-triangle-exclamation" style="color:var(--ocorrencia)"></i> Registrar Ocorrência</h2>
             <button type="button" class="painel-fechar" onclick="fecharPainel()" aria-label="Fechar"><i class="fas fa-xmark" aria-hidden="true"></i></button>
         </div>
         <div class="painel-corpo">
             <form id="form-ocorrencia">
                         <input type="hidden" id="ocorrencia-id-edit" value="">
                         <div class="form-grid">
-                            <label class="campo"><span>Nº do registro</span><input type="text" id="oco-numero" placeholder="Nº do Registro (Ex: 001/2026)" data-cel="Ex.: 001/2026"></label>
-                            <label class="campo"><span>Unidade / Prédio</span><input type="text" id="oco-unidade" placeholder="Unidade / Prédio (Ex: SEDE)" data-cel="Ex.: Sede" required></label>
-                            <label class="campo"><span>Local / Setor</span><input type="text" id="oco-local" placeholder="Local / Setor" data-cel="" required></label>
-                            <label class="campo"><span>Contratada <small>opcional</small></span><input type="text" id="oco-contratada" placeholder="Contratada (Opcional)" data-cel=""></label>
+                            <label class="campo"><span>Nº do registro</span><input type="text" id="oco-numero" placeholder="Ex.: 001/2026"></label>
+                            <label class="campo"><span>Unidade / Prédio</span><input type="text" id="oco-unidade" placeholder="Ex.: Sede" required></label>
+                            <label class="campo"><span>Local / Setor</span><input type="text" id="oco-local" required></label>
+                            <label class="campo"><span>Contratada <small>opcional</small></span><input type="text" id="oco-contratada"></label>
                             <label class="campo"><span>Categoria</span><select id="oco-categoria">
                                 <option value="Segurança">Segurança</option>
                                 <option value="Manutenção">Manutenção</option>
@@ -1051,10 +1047,10 @@
                                 <option value="Alta">Alta</option>
                                 <option value="Crítica">Crítica</option>
                             </select></label>
-                            <div><label style="font-size:0.8rem" data-cel="Data e hora">Data / Hora</label><input type="datetime-local" id="oco-data" required></div>
-                            <label class="campo"><span>Responsável pelo registro</span><input type="text" id="oco-responsavel" placeholder="Responsável pelo Registro" data-cel="" required></label>
-                            <label class="campo ex-largo"><span>Descrição</span><textarea id="oco-descricao" rows="3" placeholder="Descreva a ocorrência com detalhes... (o texto fica exatamente como você digitar)" required style="grid-column:1/-1; height:80px; resize:vertical; text-transform:none;"></textarea></label>
-                            <label class="campo"><span>Status</span><select id="oco-status-edit" style="display:none">
+                            <label class="campo"><span>Data e hora</span><input type="datetime-local" id="oco-data" required></label>
+                            <label class="campo"><span>Responsável pelo registro</span><input type="text" id="oco-responsavel" required></label>
+                            <label class="campo largo"><span>Descrição</span><textarea id="oco-descricao" rows="2" placeholder="Descreva a ocorrência com detalhes... (o texto fica exatamente como você digitar)" required style="text-transform:none;"></textarea></label>
+                            <label class="campo largo"><span>Status</span><select id="oco-status-edit" style="display:none">
                                 <option value="Aberta">Aberta</option>
                                 <option value="Em Tratativa">Em Tratativa</option>
                                 <option value="Encerrada">Encerrada</option>
@@ -1077,20 +1073,20 @@
         <div class="painel-corpo">
             <div class="form-grid">
                         <input type="hidden" id="edit-user-id">
-                        <label class="campo"><span>E-mail do usuário</span><input type="text" id="novo-user-email" placeholder="E-mail do usuário" data-cel="" required></label>
-                        <label class="campo"><span>Senha</span><input type="password" id="novo-user-pass" placeholder="Senha" data-cel="" required></label>
-                        <label class="campo"><span>Nome de exibição</span><input type="text" id="novo-user-nome" placeholder="Nome de Exibição (Ex: Zeladoria)" data-cel="Ex.: Zeladoria" required></label>
-                        <div class="checkbox-wrapper" style="grid-column:1/-1;background:#f0fdf4;border-color:var(--success);">
+                        <label class="campo largo"><span>E-mail do usuário</span><input type="text" id="novo-user-email" required></label>
+                        <label class="campo largo"><span>Senha</span><input type="password" id="novo-user-pass" required></label>
+                        <label class="campo largo"><span>Nome de exibição</span><input type="text" id="novo-user-nome" placeholder="Ex.: Zeladoria" required></label>
+                        <div class="checkbox-wrapper largo">
                             <input type="checkbox" id="novo-user-admin" onchange="togglePermissoes(this)">
-                            <label for="novo-user-admin" style="color:#065f46;"><i class="fas fa-crown"></i> É Administrador Geral? (Acesso Total)</label>
+                            <label for="novo-user-admin"><i class="fas fa-crown"></i> É Administrador Geral? (Acesso Total)</label>
                         </div>
-                        <div id="container-permissoes" style="grid-column:1/-1;margin-top:10px;">
+                        <div id="container-permissoes" class="largo" style="margin-top:10px;">
                             <h4 style="margin-bottom:10px;color:var(--text-secondary);font-size:0.875rem;">Permissões Específicas:</h4>
                             <div class="table-container">
                                 <table class="perm-table">
-                                    <thead><tr><th>Módulo</th><th data-cel="Ver">Visualizar</th><th>Editar</th><th>Excluir</th><th>Exportar</th></tr></thead>
+                                    <thead><tr><th>Módulo</th><th>Ver</th><th>Editar</th><th>Excluir</th><th>Exportar</th></tr></thead>
                                     <tbody>
-                                        <tr><td style="color:var(--accent)">Dashboard / Relatório <small style="display:block;font-weight:400;color:var(--text-muted)" data-cel="só da(s) área(s) com &quot;Ver&quot; abaixo">restrito à(s) área(s) com "Visualizar" abaixo</small></td><td><input type="checkbox" id="perm-dashboard-ver"></td><td>—</td><td>—</td><td><input type="checkbox" id="perm-dashboard-exp"></td></tr>
+                                        <tr><td style="color:var(--accent)">Dashboard / Relatório <small style="display:block;font-weight:400;color:var(--text-muted)">só da(s) área(s) com "Ver" abaixo</small></td><td><input type="checkbox" id="perm-dashboard-ver"></td><td>—</td><td>—</td><td><input type="checkbox" id="perm-dashboard-exp"></td></tr>
                                         <tr><td>Demandas (Geral)</td><td><input type="checkbox" id="perm-demandas-ver" checked></td><td><input type="checkbox" id="perm-demandas-edit"></td><td><input type="checkbox" id="perm-demandas-del"></td><td><input type="checkbox" id="perm-demandas-exp"></td></tr>
                                         <tr><td style="color:var(--predial)">Predial</td><td><input type="checkbox" id="perm-predial-ver"></td><td><input type="checkbox" id="perm-predial-edit"></td><td><input type="checkbox" id="perm-predial-del"></td><td><input type="checkbox" id="perm-predial-exp"></td></tr>
                                         <tr><td style="color:var(--limpeza)">Limpeza</td><td><input type="checkbox" id="perm-limpeza-ver"></td><td><input type="checkbox" id="perm-limpeza-edit"></td><td><input type="checkbox" id="perm-limpeza-del"></td><td><input type="checkbox" id="perm-limpeza-exp"></td></tr>

@@ -203,7 +203,7 @@
             }
             const tbody = document.querySelector(`#${tableId} tbody`);
             if (!tbody) return;
-            // Filtro em uso fica destacado no celular (.filtro-chip, em telas.css)
+            // Filtro em uso fica destacado (.filtro-chip, em telas.css)
             tbody.closest('.section')?.querySelectorAll('.filtro-chip').forEach(c => c.classList.toggle('ativo', !!c.querySelector('input, select')?.value));
             const total      = items.length;
             const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));

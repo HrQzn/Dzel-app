@@ -52,22 +52,6 @@
         _aplicarTema(document.documentElement.getAttribute('data-tema') === 'claro' ? 'claro' : 'escuro');
 
         // ════════════════════════════════════════════════════════════════
-        // TEXTOS DO CELULAR: lá o nome fica em cima de cada campo, então dentro
-        // dele entra só o exemplo. data-cel é o texto do celular; o do
-        // computador fica guardado em data-pc e volta quando a tela alarga.
-        // ════════════════════════════════════════════════════════════════
-        const _telaCelular = window.matchMedia('(max-width: 900px)');
-        window.textosDoCelular = function() {
-            document.querySelectorAll('[data-cel]').forEach(el => {
-                const texto = 'placeholder' in el ? 'placeholder' : 'textContent';
-                if (_telaCelular.matches && el.dataset.pc === undefined) { el.dataset.pc = el[texto]; el[texto] = el.dataset.cel; }
-                else if (!_telaCelular.matches && el.dataset.pc !== undefined) { el[texto] = el.dataset.pc; delete el.dataset.pc; }
-            });
-        };
-        _telaCelular.addEventListener('change', window.textosDoCelular);
-        window.textosDoCelular();
-
-        // ════════════════════════════════════════════════════════════════
         // PAINEL LATERAL DE FORMULÁRIO: abre só ao criar ou editar.
         // Cada módulo reaproveita a função de cancelar que já existia.
         // ════════════════════════════════════════════════════════════════

@@ -18,30 +18,30 @@
 
         (function () {
             const opc = (lista) => lista.map(o => `<option>${o}</option>`).join('');
-            const sel = (col, rot, lista, vazio) => `<label class="ex-campo"><span>${rot}</span><select data-col="${col}">${vazio ? `<option value="">${vazio}</option>` : ''}${opc(lista)}</select></label>`;
-            const txt = (col, rot, ph, tipo = 'text', extra = '', par = '') => `<label class="ex-campo${par}"><span>${rot}</span><input type="${tipo}" data-col="${col}" placeholder="${ph || ''}" ${extra}></label>`;
-            const area = (col, rot, ph) => `<label class="ex-campo ex-largo"><span>${rot}</span><textarea data-col="${col}" rows="3" placeholder="${ph}"></textarea></label>`;
-            const foto = `<div class="ex-campo ex-largo ex-foto"><span>Foto do problema <small>opcional</small></span>
+            const sel = (col, rot, lista, vazio, classe = '') => `<label class="ex-campo${classe}"><span>${rot}</span><select data-col="${col}">${vazio ? `<option value="">${vazio}</option>` : ''}${opc(lista)}</select></label>`;
+            const txt = (col, rot, ph, tipo = 'text', extra = '', classe = '') => `<label class="ex-campo${classe}"><span>${rot}</span><input type="${tipo}" data-col="${col}" placeholder="${ph || ''}" ${extra}></label>`;
+            const area = (col, rot, ph) => `<label class="ex-campo largo"><span>${rot}</span><textarea data-col="${col}" rows="3" placeholder="${ph}"></textarea></label>`;
+            const foto = `<div class="ex-campo largo ex-foto"><span>Foto do problema <small>opcional</small></span>
                 <div class="ex-foto-linha"><a class="ex-foto-ver" target="_blank" rel="noopener" hidden><img class="ex-foto-prev" alt="Foto atual da demanda"></a>
                 <input type="file" accept="image/*" data-arquivo="foto_path" aria-label="Foto do problema">
                 <label class="ex-check ex-remover" hidden><input type="checkbox" data-remover="foto_path"> Remover a foto</label></div></div>`;
             const DEMANDA = sel('unidade', 'Unidade', UNIDADES) + sel('origem', 'Origem', ORIGENS, 'Não informada')
-                + `<label class="ex-campo ex-largo" hidden><span>Projeto <small>opcional</small></span><select data-col="projeto_id" data-num="1" disabled><option value="">Sem projeto</option></select></label>`
+                + `<label class="ex-campo largo" hidden><span>Projeto <small>opcional</small></span><select data-col="projeto_id" data-num="1" disabled><option value="">Sem projeto</option></select></label>`
                 + area('observacoes', 'Observações <small>opcional</small>', 'O que mais é importante saber sobre o pedido') + foto;
             const CAMPOS = {
                 demandas: DEMANDA, predial: DEMANDA, ar: DEMANDA, limpeza: DEMANDA,
-                visitantes: sel('unidade', 'Unidade', UNIDADES),
-                veiculos: sel('unidade', 'Unidade', UNIDADES),
+                visitantes: sel('unidade', 'Unidade', UNIDADES, '', ' largo'),
+                veiculos: sel('unidade', 'Unidade', UNIDADES, '', ' largo'),
                 eventos: txt('hora_inicio', 'Horário de início', '', 'time', '', ' meio') + txt('hora_fim', 'Horário de término', '', 'time', '', ' meio')
                     + txt('chamado', 'Chamado', 'Nº do chamado no CRM') + txt('unidade_solicitante', 'Unidade solicitante', 'Ex.: SUPED')
                     + txt('ramal', 'Ramal', 'Ramal de contato', 'text', 'inputmode="numeric"') + txt('layout', 'Layout', 'Ex.: auditório, mesas em U')
                     + txt('cadeiras', 'Cadeiras', 'Quantidade', 'number', 'min="0"', ' meio') + txt('mesas', 'Mesas', 'Quantidade', 'number', 'min="0"', ' meio')
                     + txt('audiovisual', 'Audiovisual', 'Ex.: microfone, projetor, som')
                     + `<label class="ex-check"><input type="checkbox" data-col="suporte_tecnico"> Suporte técnico no evento</label>`
-                    + `<p class="ex-conflito ex-largo" role="status" hidden></p>`,
-                ocorrencias: `<label class="ex-campo ex-largo" hidden><span>Contrato <small>opcional</small></span><select data-col="contrato_id" data-num="1" disabled><option value="">Sem contrato vinculado</option></select></label>`
-                    + txt('data_encerramento', 'Data de encerramento <small>se encerrada</small>', '', 'datetime-local', 'data-se-vazio="manter" data-iso="1"')
-                    + `<div class="ex-campo ex-largo"><span>Anexos <small>fotos ou relatório em PDF</small></span><ul class="ex-anexos"></ul>
+                    + `<p class="ex-conflito largo" role="status" hidden></p>`,
+                ocorrencias: `<label class="ex-campo largo" hidden><span>Contrato <small>opcional</small></span><select data-col="contrato_id" data-num="1" disabled><option value="">Sem contrato vinculado</option></select></label>`
+                    + txt('data_encerramento', 'Data de encerramento <small>se encerrada</small>', '', 'datetime-local', 'data-se-vazio="manter" data-iso="1"', ' largo')
+                    + `<div class="ex-campo largo"><span>Anexos <small>fotos ou relatório em PDF</small></span><ul class="ex-anexos"></ul>
                        <input type="file" multiple accept="image/*,application/pdf" data-anexos="anexos" aria-label="Anexos da ocorrência"></div>`
             };
             const FORM = { demandas: 'form-demanda', predial: 'form-predial', ar: 'form-ar', limpeza: 'form-limpeza', visitantes: 'form-visitante', veiculos: 'form-veiculo', eventos: 'form-evento', ocorrencias: 'form-ocorrencia' };

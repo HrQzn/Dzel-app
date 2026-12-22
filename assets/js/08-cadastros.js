@@ -110,11 +110,8 @@
             const btn = document.getElementById('btn-submit-veiculo');
             if (!document.getElementById('veiculo-id-edit').value) btn.innerText = "Registrar Entrada";
             btn.style.background = tipo === 'servidor' ? `linear-gradient(135deg, var(--servidor), #1d4ed8)` : `linear-gradient(135deg, var(--visitante), #6d28d9)`;
-            // O nome do campo Setor muda com o tipo: dentro dele no computador, em cima dele no celular
-            const setor = document.getElementById('veiculo-setor');
-            const nome = tipo === 'servidor' ? 'Setor de Origem' : 'Empresa / Setor Visitado';
-            if (setor.dataset.pc === undefined) setor.placeholder = nome; else setor.dataset.pc = nome;
-            setor.previousElementSibling.textContent = tipo === 'servidor' ? 'Setor de origem' : 'Empresa / Setor visitado';
+            // O nome em cima do campo Setor muda com o tipo de entrada
+            document.getElementById('veiculo-setor').previousElementSibling.textContent = tipo === 'servidor' ? 'Setor de origem' : 'Empresa / Setor visitado';
         }
 
         const formVeiculo = document.getElementById('form-veiculo');
