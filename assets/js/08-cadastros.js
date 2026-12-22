@@ -78,10 +78,30 @@
                     let buttons = '';
                     if (pode('visitantes', 'editar')) buttons += `<button onclick="editarVisitante(${v.id})" class="action-btn btn-edit" title="Editar" aria-label="Editar registro"><i class="fas fa-pen" aria-hidden="true"></i></button>`;
                     if (pode('visitantes', 'excluir')) buttons += `<button onclick="deletarVisitante(${v.id})" class="action-btn btn-delete" title="Excluir" aria-label="Excluir registro"><i class="fas fa-trash" aria-hidden="true"></i></button>`;
-                    return `<tr><td>${celPill(v.status === 'Ativo' ? 'Na empresa' : 'Saiu', v.status === 'Ativo' ? 'ambar' : 'neutro')}</td><td><div class="cel-pessoa">${v.foto && v.foto.startsWith('data:') ? `<img src="${esc(v.foto)}" class="cel-avatar" alt="">` : `<span class="cel-avatar" ${v.foto ? `data-foto="${esc(v.foto)}"` : ''} aria-hidden="true">${celIniciais(v.nome)}</span>`}${celDuas('<b>' + esc(v.nome) + '</b>', esc(v.contato))}</div></td><td>${celDuas(esc(v.empresa) || '-', v.doc ? '<span class="cel-mono">' + esc(celMascara(v.doc)) + '</span>' : '')}</td><td>${celDuas(esc(v.responsavel) || '-', [esc(v.finalidade), v.unidade && v.unidade !== 'Sede' ? esc(v.unidade) : ''].filter(Boolean).join(', '))}</td><td>${celDuas(celQuando(v.entrada), v.saida ? celSaida(v.entrada, v.saida) : (v.status === 'Ativo' ? 'ainda na empresa' : ''))}</td><td>${celAcoes(btnBaixa + buttons)}</td></tr>`;
+                    const miniatura = v.foto && v.foto.startsWith('data:') ? `<img src="${esc(v.foto)}" class="cel-avatar" alt="">`
+                        : `<span class="cel-avatar" ${v.foto ? `data-foto="${esc(v.foto)}"` : ''} aria-hidden="true">${celIniciais(v.nome)}</span>`;
+                    const avatar = v.foto ? `<button type="button" class="cel-foto" onclick="ampliarFotoVisitante(${v.id})" title="Ampliar a foto" aria-label="Ampliar a foto de ${esc(v.nome)}">${miniatura}</button>` : miniatura;
+                    return `<tr><td>${celPill(v.status === 'Ativo' ? 'Na empresa' : 'Saiu', v.status === 'Ativo' ? 'ambar' : 'neutro')}</td><td><div class="cel-pessoa">${avatar}${celDuas('<b>' + esc(v.nome) + '</b>', esc(v.contato))}</div></td><td>${celDuas(esc(v.empresa) || '-', v.doc ? '<span class="cel-mono">' + esc(celMascara(v.doc)) + '</span>' : '')}</td><td>${celDuas(esc(v.responsavel) || '-', [esc(v.finalidade), v.unidade && v.unidade !== 'Sede' ? esc(v.unidade) : ''].filter(Boolean).join(', '))}</td><td>${celDuas(celQuando(v.entrada), v.saida ? celSaida(v.entrada, v.saida) : (v.status === 'Ativo' ? 'ainda na empresa' : ''))}</td><td>${celAcoes(btnBaixa + buttons)}</td></tr>`;
                 }
             });
             carregarFotos(document.getElementById('tabela-visitantes'));
+        }
+
+        // Foto do visitante em tamanho grande. Fecha no X, com Esc ou clicando fora.
+        window.ampliarFotoVisitante = async function(id) {
+            const v = visitantes.find(i => i.id == id); if (!v || !v.foto) return;
+            const url = v.foto.startsWith('data:') ? v.foto : await urlAnexo(v.foto);
+            if (!url) { showToast('Não foi possível abrir a foto.', 'warning'); return; }
+            document.getElementById('foto-ampliada')?.remove();
+            const d = document.createElement('dialog');
+            d.id = 'foto-ampliada'; d.className = 'foto-ampliada no-print'; d.setAttribute('aria-label', 'Foto de ' + v.nome);
+            d.innerHTML = `<figure><img src="${esc(url)}" alt="Foto de ${esc(v.nome)}"><figcaption><b>${esc(v.nome)}</b><span>${[esc(v.empresa), v.entrada ? 'entrada em ' + formatarDataHoraReal(v.entrada) : ''].filter(Boolean).join(', ')}</span></figcaption></figure>
+                <button type="button" class="painel-fechar" aria-label="Fechar"><i class="fas fa-xmark" aria-hidden="true"></i></button>`;
+            d.querySelector('img').onerror = () => { d.close(); showToast('Não foi possível abrir a foto.', 'warning'); };
+            d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('.painel-fechar')) d.close(); });
+            d.addEventListener('close', () => d.remove());
+            document.body.appendChild(d);
+            d.showModal();
         }
 
         window.baixaVisitante = function(id) {
