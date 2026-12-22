@@ -15,6 +15,7 @@ autorização. Aplique em ordem numérica; para reverter, rode o rollback de mes
 | 004 | `migrations/004_ler_exige_ver.sql` | Ler registros exige "Ver" da área. | ✅ |
 | 005 | `migrations/005_criar_demanda_na_propria_area.sql` | Criar demanda exige "Editar" na área da própria demanda. | ✅ |
 | 006 | `migrations/006_reforco_de_permissoes.sql` | Alterar e excluir por área, auditoria carimbada pelo banco, dados das contas só de `profiles`, sem acesso às tabelas sem login. | ✅ |
+| 007 | `migrations/007_copia_diaria.sql` | Cópia diária dos registros, guardada por 30 dias em um esquema que o app não enxerga. | ✅ |
 
 ## ⚠️ Sobre os rollbacks
 
@@ -71,3 +72,28 @@ rode primeiro o rollback da 005 e depois o da 004.
 - **Sem login** não há acesso às tabelas: com a sessão vencida, o app recebe um erro e
   mantém os dados na tela, em vez de receber listas vazias.
 - `profiles` e `logs_auditoria` não são alteradas direto pelo app.
+
+### 007 — Cópia diária dos registros
+O plano gratuito do Supabase não faz cópia de segurança. Todo dia, às 2h20 de São Paulo,
+a tarefa `copia-diaria` guarda em `copias.diarias` as demandas, projetos, contratos,
+avaliações, ocorrências, eventos, crachás, visitantes, garagem e perfis.
+
+- Vale a primeira cópia do dia, para não trocar uma cópia boa por outra feita depois da perda.
+- Registros apagados continuam na cópia por até 30 dias.
+- Não substitui uma cópia fora do Supabase: apagar o projeto apaga as cópias.
+- Senhas e arquivos anexados não entram.
+
+Para ver o que existe e trazer de volta só o que falta, sem mexer no que está lá
+(no editor de SQL do painel, trocando a tabela e o dia):
+
+```sql
+select dia, tabela, linhas from copias.diarias order by dia desc, tabela;
+
+insert into public.demandas
+select r.* from copias.diarias c, jsonb_populate_recordset(null::public.demandas, c.dados) r
+where c.tabela = 'demandas' and c.dia = '2026-12-22'
+on conflict (id) do nothing;
+```
+
+Se faltarem projetos ou contratos, recupere primeiro os contratos, depois os projetos e
+por último as demandas, ocorrências e avaliações, que apontam para eles.
