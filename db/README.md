@@ -14,6 +14,7 @@ autorização. Aplique em ordem numérica; para reverter, rode o rollback de mes
 | 003 | `migrations/003_criar_exige_editar.sql` | Criar registros exige "Editar" da área. | ✅ |
 | 004 | `migrations/004_ler_exige_ver.sql` | Ler registros exige "Ver" da área. | ✅ |
 | 005 | `migrations/005_criar_demanda_na_propria_area.sql` | Criar demanda exige "Editar" na área da própria demanda. | ✅ |
+| 006 | `migrations/006_reforco_de_permissoes.sql` | Alterar e excluir por área, auditoria carimbada pelo banco, dados das contas só de `profiles`, sem acesso às tabelas sem login. | ✅ |
 
 ## ⚠️ Sobre os rollbacks
 
@@ -56,3 +57,17 @@ Antes: quem tinha "Editar" só em Predial, Ar ou Limpeza conseguia, por fora da 
 criar demanda de outra área. Depois: cria só as da própria área; administrador e quem
 tem "Editar" em Demandas (Geral) criam qualquer uma. Usa a função da 004: para voltar,
 rode primeiro o rollback da 005 e depois o da 004.
+
+### 006 — Reforço das permissões
+- **Alterar e excluir** pedem conta ativa. Em demandas, valem "Editar" e "Excluir" da
+  área da própria demanda, como já era para ler e criar.
+- **Auditoria:** quem fez e quando são gravados pelo banco. Antes vinham do navegador e
+  podiam ser trocados.
+- **Contas:** a tela Usuários mostra o que está em `public.profiles`. Os dados guardados
+  em `auth.users` podem ser alterados pela própria conta e não valem mais nem para o nome.
+- **Funções `admin_*`:** pedem administrador ativo. Senha nova: 8 caracteres ou mais.
+- **Arquivos:** enviar e apagar pedem "Editar" da área da pasta (`demandas/`,
+  `ocorrencias/`, `projetos/`, `contratos/`).
+- **Sem login** não há acesso às tabelas: com a sessão vencida, o app recebe um erro e
+  mantém os dados na tela, em vez de receber listas vazias.
+- `profiles` e `logs_auditoria` não são alteradas direto pelo app.
