@@ -12,6 +12,7 @@ autorização. Aplique em ordem numérica; para reverter, rode o rollback de mes
 | 001 | `migrations/001_fix_privilege_escalation.sql` | Torna `public.profiles` a única fonte de verdade de autorização; corrige a escalada de privilégio via `user_metadata`. | ✅ |
 | 002 | `migrations/002_restrict_profiles_read.sql` | LGPD: cada usuário lê apenas o próprio perfil. | ✅ |
 | 003 | `migrations/003_criar_exige_editar.sql` | Criar registros exige "Editar" da área. | ✅ |
+| 004 | `migrations/004_ler_exige_ver.sql` | Ler registros exige "Ver" da área. | ✅ |
 
 ## ⚠️ Sobre os rollbacks
 
@@ -41,3 +42,10 @@ demandas, crachás, eventos, garagem, ocorrências e visitantes, mesmo só com "
 mesmo fora da sua área.
 Depois: criar pede o mesmo que alterar (administrador ou "Editar" da área), como já era
 em projetos e contratos. A tela acompanha: sem "Editar", o botão "Novo" não aparece.
+
+### 004 — Ler registros exige "Ver"
+Administrador lê tudo; as outras contas leem as áreas em que têm "Ver", como nas telas.
+Quem tem só Predial, Ar ou Limpeza lê as demandas da própria área. Quem decide a área é
+a função `areas_da_demanda`, que repete `getCategoriaDemanda`
+(`assets/js/02-dados-sla.js`): se mudar uma, mude a outra. Os arquivos anexados seguem a
+mesma regra.

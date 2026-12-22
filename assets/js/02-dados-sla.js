@@ -52,6 +52,8 @@
         // (evita baixar todas as tabelas duas vezes na mesma gravação).
         var _ultimaCargaIniciada = 0;
 
+        // O banco usa esta mesma regra para decidir quem lê cada demanda (função
+        // areas_da_demanda, em db/migrations/004_ler_exige_ver.sql): mudou aqui, mude lá.
         function getCategoriaDemanda(d) {
             const texto = (d.titulo + " " + d.setor).toUpperCase();
             const contratada = (d.contratada || "").toUpperCase();
