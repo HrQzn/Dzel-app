@@ -304,7 +304,7 @@
   /* Réplica fiel do DOCX RO_11_2026: tabela 190mm, alturas exatas */
   /* A4 margem 10mm: conteúdo de 190mm cabe em qualquer destino, sem escala. */
   @page { size: A4 portrait; margin: 10mm; }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   html, body { margin: 0; }
   body { font-family: Helvetica, Arial, sans-serif; color: #000; background: #fff; }
   .wrap { width: 190mm; margin: 0 auto; }

@@ -420,8 +420,11 @@
                 await gerarPDFOS(osPrintAtualId, desc, mat);
             } else {
                 fecharModalImpressao();
+                // A janela abre já no clique; depois de esperar a foto, o navegador bloquearia
+                const id = osPrintAtualId;
                 const pw = window.open('', '_blank');
-                const html = gerarHTMLOS(osPrintAtualId, desc, mat);
+                if (pw) pw.document.write('<title>O.S.</title><p style="font:16px Arial,sans-serif;padding:24px">Preparando a O.S....</p>');
+                const html = gerarHTMLOS(id, desc, mat, await fotoParaOS(id));
                 if (pw && !pw.closed) {
                     pw.document.open();
                     pw.document.write(html);

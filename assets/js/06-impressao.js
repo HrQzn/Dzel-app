@@ -26,8 +26,13 @@
                 campos:  { y: 134.896, h: 76.613 },   // flexível (absorve sobras)
                 sec4:    { y: 211.510, h: 5.432  },
                 encerra: { y: 216.942, h: 25.999 },
-                assina:  { y: 242.941, h: 27.794 }
+                assina:  { y: 242.941, h: 27.794 },
+                // Página 2 (foto): repete hdr e sec1 e segue com estas
+                ftIdent: { y: 30.514,  h: 10.662 },
+                ftTit:   { y: 41.176,  h: 13.498 },
+                ftFoto:  { y: 54.674,  h: 216.061 }
             },
+            foto: { w: 178, h: 200 },   // espaço máximo da foto na página 2
             // Deslocamentos do texto dentro da célula (do topo da linha até a base da letra)
             base: { lbl: 3.364, val: 8.438, tituloVal: 4.851, grid: 7.726, fill: 13.327,
                     sigNome: 21.269, sigSub: 24.621, sigLinha: 17.252 },
@@ -39,6 +44,34 @@
                    marcado: [0,120,0], borda: [51,51,51], rodape: [85,85,85] },
             traco: { externo: 0.529, celula: 0.176 }   // 1.5pt e 0.5pt
         };
+
+        /* Foto da demanda pronta para a página 2 da O.S.: JPEG embutido (a impressão não
+           depende de link nem de rede) e tamanho em mm. null = sem foto; erro = não abriu. */
+        async function fotoParaOS(id) {
+            const d = montarDadosOS(id);
+            if (!d || !d.foto_path) return null;
+            let blobUrl;
+            try {
+                const url = await urlAnexo(d.foto_path);
+                if (!url) throw new Error('sem endereço');
+                const r = await fetch(url);
+                if (!r.ok) throw new Error('resposta ' + r.status);
+                blobUrl = URL.createObjectURL(await r.blob());
+                const img = new Image();
+                await new Promise((ok, falha) => { img.onload = ok; img.onerror = () => falha(new Error('imagem inválida')); img.src = blobUrl; });
+                const k = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight));
+                const cv = document.createElement('canvas');
+                cv.width = Math.max(1, Math.round(img.naturalWidth * k)); cv.height = Math.max(1, Math.round(img.naturalHeight * k));
+                const c = cv.getContext('2d');
+                c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height); c.drawImage(img, 0, 0, cv.width, cv.height);
+                const mm = Math.min(OS_LAY.foto.w / cv.width, OS_LAY.foto.h / cv.height);
+                return { src: cv.toDataURL('image/jpeg', 0.86), w: cv.width * mm, h: cv.height * mm };
+            } catch (e) {
+                console.warn('Foto da O.S.:', e.message);
+                showToast('Não foi possível abrir a foto da demanda. A O.S. saiu sem a página da foto.', 'warning');
+                return null;
+            } finally { if (blobUrl) URL.revokeObjectURL(blobUrl); }
+        }
 
         async function gerarPDFOS(id, descricao, materiais) {
             const btnPDF = document.getElementById('btn-acao-pdf');
@@ -82,10 +115,15 @@
                     txt(t, cx(colIni) + L.padX, topo + L.base.lbl);
                 };
                 const valor = (t, colIni, colFim, topo, pt, bold) => {
-                    fonte(pt || 9, !!bold);
                     const largura = cx(colFim) - cx(colIni) - 2 * L.padX;
-                    const linhas = pdf.splitTextToSize(s(String(t || '').toUpperCase()), largura);
-                    txt(linhas[0] || '', cx(colIni) + L.padX, topo + L.base.val);
+                    const v = s(String(t || '').toUpperCase());
+                    let tam = pt || 9;
+                    fonte(tam, !!bold);
+                    // Texto comprido: diminui a letra; se ainda não couber, usa duas linhas
+                    while (tam > 7 && pdf.getTextWidth(v) > largura) fonte(tam -= 0.5, !!bold);
+                    if (pdf.getTextWidth(v) <= largura) { txt(v, cx(colIni) + L.padX, topo + L.base.val); return; }
+                    fonte(6.5, !!bold);
+                    pdf.splitTextToSize(v, largura).slice(0, 2).forEach((ln, i) => txt(ln, cx(colIni) + L.padX, topo + 6.5 + i * 2.6));
                 };
                 // Faixa cinza de seção, texto centralizado na vertical
                 const secao = (t, k) => {
@@ -117,15 +155,17 @@
                     fonte(8, !!marcado, marcado ? L.cor.marcado : L.cor.lbl);
                     txt(rot, x + L.cbox.gap, baseDe(topoTexto, 8));
                 };
-                const carregarImagem = (src) => new Promise((resolve) => {
+                // prop = largura/altura do espaço: corta a sobra em vez de achatar (object-fit: cover)
+                const carregarImagem = (src, prop) => new Promise((resolve) => {
                     const img = new Image();
                     img.crossOrigin = 'anonymous';
                     img.onload = () => {
                         try {
                             const cv = document.createElement('canvas');
-                            cv.width = img.naturalWidth || img.width;
-                            cv.height = img.naturalHeight || img.height;
-                            cv.getContext('2d').drawImage(img, 0, 0);
+                            const iw = img.naturalWidth, ih = img.naturalHeight;
+                            const lw = prop ? Math.min(iw, ih * prop) : iw, lh = prop ? Math.min(ih, iw / prop) : ih;
+                            cv.width = Math.round(lw); cv.height = Math.round(lh);
+                            cv.getContext('2d').drawImage(img, (iw - lw) / 2, (ih - lh) / 2, lw, lh, 0, 0, cv.width, cv.height);
                             resolve(cv.toDataURL('image/png'));
                         } catch (e) { resolve(null); }
                     };
@@ -139,8 +179,11 @@
                 const chks = montarCheckboxes(d);
                 const logoInfo = getLogoInfoParaOS(d);
                 const osNum = d.numero_os ? d.numero_os : d.id;
+                const foto = await fotoParaOS(id);
+                const geradoEm = new Date().toLocaleString('pt-BR');
 
-                // ══════════ CABEÇALHO ══════════
+                // ══════════ CABEÇALHO (igual nas duas páginas) ══════════
+                const cabecalho = async () => {
                 const rH = linha('hdr');
                 const brasao = await carregarImagem('brasao.jpg');
                 if (brasao) { try { pdf.addImage(brasao, 'PNG', M + 7.169, M + 3.708, 14.742, 16.999); } catch (e) {} }
@@ -155,7 +198,7 @@
                 if (logoInfo) {
                     const px2mm = v => parseFloat(v) / (96 / 25.4);
                     const lw = px2mm(logoInfo.width), lh = px2mm(logoInfo.height);
-                    const logo = await carregarImagem(logoInfo.src);
+                    const logo = await carregarImagem(logoInfo.src, logoInfo.fit === 'cover' ? lw / lh : 0);
                     if (logo) { try { pdf.addImage(logo, 'PNG', cDir - lw / 2, M + 1.525, lw, lh); } catch (e) {} }
                 } else {
                     fonte(8, true, [51, 51, 51]);
@@ -166,6 +209,14 @@
 
                 vline(cx(1), rH.y, rH.y + rH.h);
                 vline(cx(6), rH.y, rH.y + rH.h);
+                };
+                const molduraERodape = (pagina) => {
+                    pdf.setLineWidth(L.traco.externo); pdf.setDrawColor(0);
+                    pdf.rect(M, M, W, L.H);            // 1.5pt, como no HTML
+                    fonte(7.5, false, L.cor.rodape, true);
+                    txt(`Documento gerado em ${geradoEm}${foto ? ` - Página ${pagina} de 2` : ''}`, M + W / 2, M + L.rodapeY, { align: 'center' });
+                };
+                await cabecalho();
 
                 // ══════════ 1. IDENTIFICAÇÃO ══════════
                 secao('1. IDENTIFICAÇÃO DA SOLICITAÇÃO', 'sec1');
@@ -236,16 +287,21 @@
                 // as quebras de linha do usuário — igual ao white-space:pre-wrap do HTML.
                 const blocoLivre = (texto, colIni, colFim) => {
                     if (!texto || !texto.trim()) return;
-                    fonte(9, false);
                     const largura = cx(colFim) - cx(colIni) - 2 * L.padX;
-                    const linhasTxt = [];
-                    String(texto).split('\n').forEach(par => {
-                        if (!par.trim()) { linhasTxt.push(''); return; }
-                        pdf.splitTextToSize(s(par), largura).forEach(l => linhasTxt.push(l));
-                    });
-                    const maxLinhas = Math.floor((rC.h - 8) / 4.2);
-                    linhasTxt.slice(0, maxLinhas).forEach((l, i) => {
-                        if (l) txt(l, cx(colIni) + L.padX, rC.y + 8.4 + i * 4.2);
+                    // Texto grande: diminui a letra até caber no quadro (o HTML faz igual)
+                    let pt = 9, alt, linhasTxt;
+                    for (; ; pt -= 0.5) {
+                        fonte(pt, false); alt = pt * 0.4667; linhasTxt = [];
+                        String(texto).split('\n').forEach(par => {
+                            if (!par.trim()) { linhasTxt.push(''); return; }
+                            pdf.splitTextToSize(s(par), largura).forEach(l => linhasTxt.push(l));
+                        });
+                        if (linhasTxt.length * alt <= rC.h - 8 || pt <= 5.5) break;
+                    }
+                    const cabem = Math.floor((rC.h - 8) / alt);
+                    if (linhasTxt.length > cabem) showToast('O texto passou do espaço da O.S. e foi cortado no fim. Resuma e gere de novo.', 'warning');
+                    linhasTxt.slice(0, cabem).forEach((l, i) => {
+                        if (l) txt(l, cx(colIni) + L.padX, rC.y + 8.4 + i * alt);
                     });
                 };
                 blocoLivre(descricao, 0, 4);
@@ -289,14 +345,33 @@
                     txt(sig[1], centro, rA.y + L.base.sigSub, { align: 'center' });
                 });
 
-                // Borda externa da tabela (1.5pt, como no HTML)
-                pdf.setLineWidth(L.traco.externo); pdf.setDrawColor(0);
-                pdf.rect(M, M, W, L.H);
+                molduraERodape(1);
 
-                // Rodapé
-                fonte(7.5, false, L.cor.rodape, true);
-                txt(`Documento gerado em ${new Date().toLocaleString('pt-BR')}`,
-                    M + W / 2, M + L.rodapeY, { align: 'center' });
+                // ══════════ PÁGINA 2: FOTO ══════════
+                if (foto) {
+                    pdf.addPage();
+                    await cabecalho();
+                    secao('REGISTRO FOTOGRÁFICO DA DEMANDA', 'sec1');
+                    const f1 = linha('ftIdent');
+                    vline(cx(2), f1.y, f1.y + f1.h); vline(cx(6), f1.y, f1.y + f1.h);
+                    rotulo('DATA E HORA DE ABERTURA', 0, f1.y);
+                    valor(`${dataBr}  ${d.hora || '--:--'}`, 0, 2, f1.y);
+                    rotulo('UNIDADE / SETOR DE ORIGEM', 2, f1.y);
+                    valor(d.setor, 2, 6, f1.y);
+                    rotulo('STATUS ATUAL', 6, f1.y);
+                    valor(d.status, 6, 7, f1.y);
+                    hline(f1.y + f1.h);
+                    const f2 = linha('ftTit');
+                    fonte(10, true);
+                    linhasTitulo.slice(0, 3).forEach((ln, i) => txt(ln, M + L.padX, f2.y + L.base.tituloVal + i * 4.4));
+                    hline(f2.y + f2.h);
+                    const f3 = linha('ftFoto');
+                    rotulo('FOTO ANEXADA À DEMANDA', 0, f3.y);
+                    const fx = M + (W - foto.w) / 2, fy = f3.y + 8;
+                    pdf.addImage(foto.src, 'JPEG', fx, fy, foto.w, foto.h);
+                    pdf.setLineWidth(L.traco.celula); pdf.setDrawColor(...L.cor.borda); pdf.rect(fx, fy, foto.w, foto.h);
+                    molduraERodape(2);
+                }
 
                 // ── Salva ────────────────────────────────────────────────────
                 const nomeArq = d.numero_os ? String(d.numero_os).replace(/[^a-zA-Z0-9]/g,'_') : d.id;
@@ -315,7 +390,7 @@
         /* Gera o HTML completo da O.S. com URL base absoluta para que
            imagens (brasao.jpg, epura.jpg, qualiar.jpg) carreguem corretamente
            em nova aba/janela sem contexto de origem. */
-        function gerarHTMLOS(id, descricao, materiais) {
+        function gerarHTMLOS(id, descricao, materiais, foto) {
             const d = montarDadosOS(id);
             if (!d) return '<html><body><p>Erro: OS não encontrada.</p></body></html>';
 
@@ -343,6 +418,35 @@
                 ? `<span class="cbox on"></span><b class="ck-on">${txt}</b>`
                 : `<span class="cbox"></span>${txt}`;
 
+            const colunas = '<colgroup><col style="width:15%"><col style="width:10%"><col style="width:8.35%"><col style="width:16.65%"><col style="width:16.65%"><col style="width:8.35%"><col style="width:25%"></colgroup>';
+            const cabecalho = `<tr style="height:23.3mm;">
+    <td class="hdr-brasao"><img src="brasao.jpg" alt="SP" onerror="this.style.display='none'"></td>
+    <td class="hdr-centro" colspan="5">
+      <div class="h-gov">GOVERNO DO ESTADO DE S\u00C3O PAULO</div>
+      <div class="h-sec">SECRETARIA DA EDUCA\u00C7\u00C3O</div>
+      <div class="h-coord">COORDENADORIA GERAL DE SUPORTE ADMINISTRATIVO</div>
+      <div class="h-coord">DIVIS\u00C3O DE ZELADORIA</div>
+    </td>
+    <td class="hdr-num">${topTextHTML}${logoHTML}<div class="os-num">${osLabel}${esc(osNum)}</div></td>
+  </tr>`;
+            const rodape = (pagina) => `<div class="footer">Documento gerado em ${new Date().toLocaleString('pt-BR')}${foto ? ` - Página ${pagina} de 2` : ''}</div>`;
+            const paginaFoto = !foto ? '' : `
+<div class="sheet">
+<table class="os">
+  ${colunas}
+  ${cabecalho}
+  <tr style="height:4.6mm;"><td class="sec" colspan="7">REGISTRO FOTOGRÁFICO DA DEMANDA</td></tr>
+  <tr style="height:10.6mm;">
+    <td colspan="2"><span class="lbl">DATA E HORA DE ABERTURA</span><span class="val">${esc(dataBr)}  ${esc(d.hora) || '--:--'}</span></td>
+    <td colspan="4"><span class="lbl">UNIDADE / SETOR DE ORIGEM</span><span class="val">${esc((d.setor||'').toUpperCase())}</span></td>
+    <td><span class="lbl">STATUS ATUAL</span><span class="val">${esc((d.status||'').toUpperCase())}</span></td>
+  </tr>
+  <tr style="height:13.5mm;"><td colspan="7"><span class="val big">${esc((d.titulo||'').toUpperCase())}</span></td></tr>
+  <tr><td colspan="7"><span class="lbl">FOTO ANEXADA À DEMANDA</span><img class="os-foto" src="${foto.src}" alt="Foto da demanda" style="width:${foto.w.toFixed(1)}mm;height:${foto.h.toFixed(1)}mm;"></td></tr>
+</table>
+${rodape(2)}
+</div>`;
+
             return `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -356,6 +460,8 @@
      QUALQUER destino (inclui Microsoft Print to PDF), sem o Chrome escalar. */
   @page { size: A4 portrait; margin: 10mm; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  /* Faixas cinzas e caixas marcadas saem no papel mesmo sem "gráficos de segundo plano" */
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   html, body { margin: 0; }
   body { font-family: Arial, Helvetica, sans-serif; color: #000; background: #fff; }
   /* Altura fixa = área útil do A4 (297mm - 2x10mm de margem). Assim a folha é
@@ -403,6 +509,10 @@
   .sig-line { width: 88%; border-top: 0.75pt solid #000; margin-bottom: 1.2mm; }
   .sig-name { font-size: 8pt; font-weight: bold; white-space: nowrap; }
   .sig-sub { font-size: 7pt; color: #505050; margin-top: 0.5mm; white-space: nowrap; }
+  .livre { font-size: 9pt; white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 1mm; }
+  .os-foto { display: block; margin: 2mm auto 0; border: 0.5pt solid #333; }
+  .sheet + .sheet { break-before: page; page-break-before: always; }
+  @media screen { .sheet + .sheet { margin-top: 10mm; } }
   .footer { text-align: center; font-size: 7.5pt; font-style: italic; margin-top: 2.5mm; color: #555; }
   /* Botão fechar — visível na tela, oculto na impressão */
   #btn-fechar { position: fixed; top: 10px; right: 10px; background: #ef4444; color: white; border: none;
@@ -415,17 +525,8 @@
 
 <div class="sheet">
 <table class="os">
-  <colgroup><col style="width:15%"><col style="width:10%"><col style="width:8.35%"><col style="width:16.65%"><col style="width:16.65%"><col style="width:8.35%"><col style="width:25%"></colgroup>
-  <tr style="height:23.3mm;">
-    <td class="hdr-brasao"><img src="brasao.jpg" alt="SP" onerror="this.style.display='none'"></td>
-    <td class="hdr-centro" colspan="5">
-      <div class="h-gov">GOVERNO DO ESTADO DE S\u00C3O PAULO</div>
-      <div class="h-sec">SECRETARIA DA EDUCA\u00C7\u00C3O</div>
-      <div class="h-coord">COORDENADORIA GERAL DE SUPORTE ADMINISTRATIVO</div>
-      <div class="h-coord">DIVIS\u00C3O DE ZELADORIA</div>
-    </td>
-    <td class="hdr-num">${topTextHTML}${logoHTML}<div class="os-num">${osLabel}${esc(osNum)}</div></td>
-  </tr>
+  ${colunas}
+  ${cabecalho}
   <tr style="height:4.6mm;"><td class="sec" colspan="7">1. IDENTIFICA\u00C7\u00C3O DA SOLICITA\u00C7\u00C3O</td></tr>
   <tr style="height:10.6mm;">
     <td colspan="2"><span class="lbl">DATA E HORA DE ABERTURA</span><span class="val">${esc(dataBr)}  ${esc(d.hora) || '--:--'}</span></td>
@@ -466,8 +567,8 @@
     </td>
   </tr>
   <tr>
-    <td colspan="4" style="height:100%;"><span class="lbl">DESCRI\u00C7\u00C3O DETALHADA DOS SERVI\u00C7OS EXECUTADOS</span><div style="font-size:9pt;white-space:pre-wrap;margin-top:1mm;">${esc(descricao||'')}</div></td>
-    <td colspan="3" style="height:100%;"><span class="lbl">MATERIAIS E PE\u00C7AS UTILIZADOS (REPOSI\u00C7\u00C3O)</span><div style="font-size:9pt;white-space:pre-wrap;margin-top:1mm;">${esc(materiais||'')}</div></td>
+    <td colspan="4" style="height:100%;"><span class="lbl">DESCRI\u00C7\u00C3O DETALHADA DOS SERVI\u00C7OS EXECUTADOS</span><div class="livre">${esc(descricao||'')}</div></td>
+    <td colspan="3" style="height:100%;"><span class="lbl">MATERIAIS E PE\u00C7AS UTILIZADOS (REPOSI\u00C7\u00C3O)</span><div class="livre">${esc(materiais||'')}</div></td>
   </tr>
   <tr style="height:4.6mm;"><td class="sec" colspan="7">4. TERMO DE ENCERRAMENTO E ACEITE FISCAL</td></tr>
   <tr style="height:26mm;">
@@ -485,10 +586,17 @@
     </td>
   </tr>
 </table>
-<div class="footer">Documento gerado em ${new Date().toLocaleString('pt-BR')}</div>
+${rodape(1)}
 </div>
+${paginaFoto}
 
 <script>
+  // Texto grande: diminui a letra até a folha voltar a caber em uma página
+  (function () {
+    var t = document.querySelector('table.os'), livres = document.querySelectorAll('.livre'), pt = 9;
+    var max = 271 * 96 / 25.4 + 2;
+    while (t.offsetHeight > max && pt > 5.5) { pt -= 0.5; livres.forEach(function (l) { l.style.fontSize = pt + 'pt'; }); }
+  })();
   // Espera imagens carregarem antes de imprimir para evitar página em branco
   window.addEventListener('load', function() {
     var imgs = document.querySelectorAll('img');
@@ -511,7 +619,7 @@
         function imprimirViaOverlay(html) {
             /* FIX SCROLL iOS/Android:
                iframe com height:100% dentro de position:fixed nao rola no Safari (bug WebKit).
-               Solucao: overlay com overflow-y:auto + conteudo em div direta (sem iframe).
+               Solucao: overlay com overflow-y:auto + conteudo em div direta.
                Barra de acoes com position:sticky fica visivel durante todo o scroll. */
             const antigo = document.getElementById('os-print-overlay');
             if (antigo) antigo.remove();
@@ -561,22 +669,34 @@
             barraAcoes.appendChild(btnFechar);
             overlay.appendChild(barraAcoes);
 
-            // Conteudo renderizado em div (sem iframe = sem trava de scroll iOS)
-            const conteudo = document.createElement('div');
-            conteudo.style.cssText = 'flex:1;padding:16px;';
-            const stripped = html
-                .replace(/<!DOCTYPE[^>]*>/gi, '')
-                .replace(/<html[^>]*>/gi, '')
-                .replace(/<\/html>/gi, '')
-                .replace(/<head>[\s\S]*?<\/head>/gi, '')
-                .replace(/<body[^>]*>/gi, '')
-                .replace(/<\/body>/gi, '');
-            conteudo.innerHTML = stripped;
-            // Oculta o botao Fechar interno que o gerarHTMLOS injeta (substituido pela barra acima)
-            const btnInt = conteudo.querySelector('#btn-fechar');
-            if (btnInt) btnInt.style.display = 'none';
-
-            overlay.appendChild(conteudo);
+            /* O documento é montado num iframe fora da tela (os scripts dele ajustam o texto
+               e a paginação) e depois copiado para um shadow root: assim mantém os próprios
+               estilos, sem misturar com os do app, e rola e imprime normalmente no iOS. */
+            const folha = document.createElement('div');
+            folha.className = 'os-folha';
+            const estilo = document.createElement('style');
+            estilo.textContent = `
+                @page { size: A4 portrait; margin: 10mm; }
+                #os-print-overlay .os-folha { flex: none; width: 190mm; margin: 0 auto; }
+                @media screen { #os-print-overlay .os-folha { padding: 16px 0; zoom: ${Math.min(1, (window.innerWidth - 24) / 719)}; } }
+                @media print {
+                    html, body { background: #fff !important; overflow: visible !important; height: auto !important; }
+                    body > *:not(#os-print-overlay), #os-print-overlay > *:not(.os-folha) { display: none !important; }
+                    #os-print-overlay { position: static !important; display: block !important; overflow: visible !important; }
+                }`;
+            const quadro = document.createElement('iframe');
+            quadro.setAttribute('aria-hidden', 'true'); quadro.tabIndex = -1;
+            quadro.style.cssText = 'position:fixed;left:-10000px;top:0;width:800px;height:1130px;border:0;';
+            quadro.onload = () => {
+                const doc = quadro.contentDocument;
+                const css = [...doc.querySelectorAll('style')].map(e => e.textContent).join('\n')
+                    .replace(/html, body \{/g, ':host {').replace(/(^|\n)\s*body \{/g, '$1:host {');
+                doc.querySelectorAll('script, #btn-fechar').forEach(e => e.remove());
+                folha.attachShadow({ mode: 'open' }).innerHTML = `<style>${css}</style>${doc.body.innerHTML}`;
+                quadro.remove();
+            };
+            quadro.srcdoc = html.replace('<head>', '<head><script>window.print = function () {};<\/script>');
+            overlay.append(estilo, folha, quadro);
             document.body.appendChild(overlay);
             document.body.style.overflow = 'hidden'; // evita scroll duplo no body
         }
