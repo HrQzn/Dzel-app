@@ -71,6 +71,10 @@
             const c = _PN_CATS.find(x => x.aba && pode(x.aba, 'ver'));
             return c ? c.aba : null;
         }
+        // Aba onde a pessoa pode criar demanda (precisa de Editar): a geral ou a primeira técnica dela
+        function _pnAbaNovaDemanda() {
+            return ['demandas', ..._PN_CATS.map(c => c.aba)].find(a => a && pode(a, 'ver') && pode(a, 'editar')) || null;
+        }
         // Serviço da demanda: a área técnica (a mesma das abas e do menu) ou, fora delas, o serviço gravado
         function _pnServico(d) {
             const cat = getCategoriaCached(d);
@@ -509,7 +513,7 @@
             const lista = (demandasEscopoDash() || []).filter(d => !uniSel || unidadeDe(d) === uniSel);
             const mes = _pnPreencherMeses(lista);
             const btnNova = document.getElementById('pn-btn-nova');
-            if (btnNova) btnNova.style.display = _pnPrimeiraAbaDemandas() && (pode('demandas', 'editar') || ['predial', 'ar', 'limpeza'].some(a => pode(a, 'editar'))) ? '' : 'none';
+            if (btnNova) btnNova.style.display = _pnAbaNovaDemanda() ? '' : 'none';
             const sub = document.getElementById('pn-subtitulo');
             if (sub) {
                 const cats = dashCategoriasPermitidas();
@@ -542,7 +546,7 @@
 
         // ── Ações do Painel ──
         window.painelNovaDemanda = function() {
-            const aba = _pnPrimeiraAbaDemandas(); if (!aba) return;
+            const aba = _pnAbaNovaDemanda(); if (!aba) return;
             switchTab(aba);
             setTimeout(() => novoRegistro(aba), 0);
         };

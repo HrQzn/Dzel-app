@@ -11,6 +11,7 @@ autorização. Aplique em ordem numérica; para reverter, rode o rollback de mes
 |---|---------|-----------|:---:|
 | 001 | `migrations/001_fix_privilege_escalation.sql` | Torna `public.profiles` a única fonte de verdade de autorização; corrige a escalada de privilégio via `user_metadata`. | ✅ |
 | 002 | `migrations/002_restrict_profiles_read.sql` | LGPD: cada usuário lê apenas o próprio perfil. | ✅ |
+| 003 | `migrations/003_criar_exige_editar.sql` | Criar registros exige "Editar" da área. | ✅ |
 
 ## ⚠️ Sobre os rollbacks
 
@@ -33,3 +34,10 @@ criação (feita por função validada); as funções `admin_*` validam contra
 Antes: a policy `Ler Perfis` deixava qualquer autenticado ler todos os perfis.
 Depois: policy `Ler Proprio Perfil` limita a leitura a `id = auth.uid()`. A tela de
 administração continua funcionando via `admin_get_users()` (`SECURITY DEFINER`).
+
+### 003 — Criar registros exige "Editar"
+Antes: as policies `Logado Cria ...` deixavam qualquer conta ativa criar registros em
+demandas, crachás, eventos, garagem, ocorrências e visitantes, mesmo só com "Ver" e
+mesmo fora da sua área.
+Depois: criar pede o mesmo que alterar (administrador ou "Editar" da área), como já era
+em projetos e contratos. A tela acompanha: sem "Editar", o botão "Novo" não aparece.

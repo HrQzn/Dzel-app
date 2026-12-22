@@ -331,7 +331,7 @@
                     if (ir === 'nova') {
                         // Na lista de um serviço (Ar, Predial, Limpeza) abre o formulário dele; nas outras telas, o geral
                         const atual = document.querySelector('section.section.active');
-                        if (atual && ['demandas', 'predial', 'ar', 'limpeza'].includes(atual.id)) { novoRegistro(atual.id); return; }
+                        if (atual && ['demandas', 'predial', 'ar', 'limpeza'].includes(atual.id) && pode(atual.id, 'editar')) { novoRegistro(atual.id); return; }
                         painelNovaDemanda(); return;
                     }
                     if (ir === 'demandas') { const aba = ['demandas', 'predial', 'ar', 'limpeza'].find(a => { const t = $('tab-' + a); return t && !t.classList.contains('hidden-tab'); }); if (aba) switchTab(aba); return; }
@@ -343,7 +343,7 @@
                 const visivel = id => { const t = $('tab-' + id); return t && !t.classList.contains('hidden-tab'); };
                 const algumaDemanda = ['demandas', 'predial', 'ar', 'limpeza'].some(visivel);
                 const mostra = { dashboard: visivel('dashboard'), demandas: algumaDemanda, projetos: visivel('projetos'), menu: true,
-                    nova: algumaDemanda && (pode('demandas', 'editar') || ['predial', 'ar', 'limpeza'].some(a => pode(a, 'editar'))) };
+                    nova: !!_pnAbaNovaDemanda() };
                 nav.querySelectorAll('[data-ir]').forEach(b => {
                     b.hidden = !mostra[b.dataset.ir];
                     const ativo = b.dataset.ir === aba || (b.dataset.ir === 'demandas' && ['demandas', 'predial', 'ar', 'limpeza'].includes(aba));

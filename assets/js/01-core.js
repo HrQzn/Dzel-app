@@ -652,6 +652,13 @@
                 if (btn) btn.style.display = userData.isAdmin ? '' : 'none';
             });
 
+            // Botões "Novo": só para quem tem Editar na área (o banco também exige)
+            document.querySelectorAll('.section:not(#dashboard) > .page-header .btn-novo').forEach(btn => {
+                btn.style.display = pode(btn.closest('.section').id, 'editar') ? '' : 'none';
+                const acoes = btn.parentElement;
+                acoes.style.display = [...acoes.children].some(b => b.style.display !== 'none') ? '' : 'none';
+            });
+
             if (userData.isAdmin) {
                 allTabs.forEach(t => document.getElementById('tab-' + t).classList.remove('hidden-tab'));
                 // carregarUsuarios() agora é lazy (carregado ao abrir a aba Usuários)

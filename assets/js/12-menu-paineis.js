@@ -93,6 +93,7 @@
         };
 
         window.novoRegistro = function(chave) {
+            if (!pode(chave, 'editar')) { showToast('Você não tem permissão para criar registros nesta aba.', 'error'); return; }
             // Limpa e põe data/hora atuais. Usuários não: o reset dele desmarca a
             // permissão padrão "Demandas: Visualizar" (ao fechar ele já é limpo).
             if (chave !== 'usuarios' && _PAINEIS[chave]) _PAINEIS[chave]();
