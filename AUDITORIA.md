@@ -4,14 +4,48 @@ Documento vivo de auditoria de engenharia. Registra o que foi analisado, os
 problemas encontrados (por prioridade), o que já foi corrigido nesta rodada e o
 backlog priorizado (roadmap) do que ainda pode evoluir.
 
-**Última auditoria:** 2026-08-08 (rodada 2) · anterior: 2026-07-07 (rodada 1)
+**Última auditoria:** 2026-12-22 (segurança) · anteriores: 2026-08-08 (rodada 2) e 2026-07-07 (rodada 1)
 **Escopo:** SPA estática (`index.html` + `assets/js/*` + `assets/styles.css`) sobre
 Supabase (Postgres 17 + Auth + RLS + Realtime). Sincronização opcional com Google
 Sheets via Apps Script. Sem etapa de build.
 
 ---
 
-## 0. Rodada 2026-08-08 — revisão completa de código
+## 0. Rodada 2026-12-22 — segurança
+
+Revisão do banco, das telas e da publicação. Tudo abaixo está corrigido e no ar.
+
+| Onde | O que mudou | Registro |
+|---|---|---|
+| Banco | Ler, criar, alterar e excluir valem por área e pedem conta ativa | migrações 003 a 006 |
+| Banco | Auditoria: quem fez e quando são gravados pelo banco, não pelo navegador | migração 006 |
+| Banco | Nome e permissões das contas vêm só de `profiles`; senha nova com 8 caracteres ou mais | migração 006 |
+| Banco | Cópia diária dos registros, guardada por 30 dias, com passo a passo para recuperar | migração 007, `db/README.md` |
+| Telas | Textos de Usuários, Eventos e Projetos passam por `esc()` antes de aparecer | `assets/js/` |
+| Navegador | Content-Security-Policy: só roda e só carrega o que é do site, do Supabase e do Google Apps Script | `index.html` |
+| Hospedagem | Cabeçalhos de segurança; `db/` e os documentos `.md` saíram do site | `vercel.json`, `.vercelignore` |
+| Bibliotecas | Versões fixas dentro do site, sem endereços de fora. jsPDF 2.5.1 → 4.2.1 e SheetJS 0.20.1 → 0.20.3 | `assets/vendor/LEIA-ME.md` |
+
+**Como foi conferido**
+- Permissões: 3.046 combinações de conta, área e ação no banco de teste, nenhuma errada; a
+  volta atrás deixa o banco idêntico. Nenhuma conta perdeu acesso que usava.
+- Cópia diária: apagar tudo e recuperar devolve os registros idênticos.
+- Telas: as 49 telas e janelas iguais às de antes, no computador e no celular, claro e
+  escuro. Os 32 passos de criar, editar e abrir janelas gravam o mesmo.
+- Impressão: O.S., R.O., Painel e listas iguais.
+- Planilhas: as 10 exportações saem idênticas byte a byte; 16 arquivos importados
+  (`.xlsx`, `.xls`, `.csv`) mostram e gravam o mesmo.
+- Ataque simulado: código de fora, envio de dados para fora, troca do endereço base e app
+  dentro de outro site foram barrados.
+
+**Para quem for mexer depois**
+- Serviço externo novo só funciona se entrar na regra do `index.html`.
+- A regra ainda aceita código escrito no próprio HTML (`'unsafe-inline'`), porque as telas
+  usam `onclick`. Por isso todo texto vindo do banco continua precisando de `esc()`.
+
+---
+
+## 0.1 Rodada 2026-08-08 — revisão completa de código
 
 Revisão linha a linha dos 11 módulos JS, do `index.html` e do CSS, seguida da
 correção e de uma suíte de QA automatizada (Playwright + Supabase simulado) com
@@ -144,7 +178,8 @@ paginação/filtros, impressão de O.S./R.O., XSS, responsividade e acessibilida
   revogar o `EXECUTE` (quebraria a tela de usuários).
 - **`GOOGLE_SCRIPT_URL` e a anon key** ficam no código-fonte: esperado para SPA. A anon
   key só dá o acesso que a RLS permite; o endpoint do Apps Script é *write-only*.
-- **`onclick`/estilos inline** por toda a UI dificultam adotar uma CSP estrita no futuro.
+- **`onclick`/estilos inline** por toda a UI impedem uma CSP estrita. Desde 2026-12-22 há uma
+  CSP que limita os endereços, ainda com `'unsafe-inline'`.
 
 ---
 
@@ -314,6 +349,11 @@ Versionadas em `db/migrations/` com rollback correspondente em `db/rollback/`:
 |---|----------|----------|
 | 001 | `001_fix_privilege_escalation.sql` | `001_..._ROLLBACK.sql` |
 | 002 | `002_restrict_profiles_read.sql` | `002_..._ROLLBACK.sql` |
+| 003 | `003_criar_exige_editar.sql` | `003_..._ROLLBACK.sql` |
+| 004 | `004_ler_exige_ver.sql` | `004_..._ROLLBACK.sql` |
+| 005 | `005_criar_demanda_na_propria_area.sql` | `005_..._ROLLBACK.sql` |
+| 006 | `006_reforco_de_permissoes.sql` | `006_..._ROLLBACK.sql` |
+| 007 | `007_copia_diaria.sql` | `007_..._ROLLBACK.sql` |
 
 Aplicadas ao projeto Supabase `Dzel_Cogespa` (`cmdmjprdsxglfjvohcyp`). Reversíveis; os
 rollbacks reintroduzem o comportamento anterior (⚠️ inclusive as falhas de segurança) e

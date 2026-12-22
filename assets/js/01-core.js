@@ -148,7 +148,7 @@
         }
         async function ensureXLSX() {
             if (typeof XLSX === 'undefined') {
-                await lazyLoad('https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js');
+                await lazyLoad('assets/vendor/sheetjs-0.20.3/xlsx.full.min.js');
             }
         }
         async function ensureJsPDF() {
