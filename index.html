@@ -267,33 +267,31 @@
                         <p class="pz-papel" id="pz-papel-data"></p>
                     </div>
                     <div class="page-header-acoes">
+                        <label class="pn-mes-sel"><span class="sr-only">Período</span><select id="dash-filtro-mes" onchange="this.dataset.escolhido = '1'; renderizarDashboard()"></select></label>
                         <label class="pn-mes-sel"><span class="sr-only">Unidade</span><select id="dash-filtro-unidade" onchange="renderizarDashboard()"><option value="">Todas as unidades</option><option>Sede</option><option>Arouche</option><option>Armênia</option><option>EFAPE</option></select></label>
                         <button type="button" class="btn-sec pn-so-pc" onclick="imprimirDashboard()" title="Imprimir" aria-label="Imprimir"><i class="fas fa-print" aria-hidden="true"></i></button>
                         <button type="button" id="btn-pdf-dash" class="btn-sec" onclick="gerarPDFDashboard()">Exportar PDF<span id="pn-pdf-mes" class="pn-so-pc" hidden></span></button>
                         <button type="button" id="pn-btn-nova" class="btn-primary btn-novo" onclick="painelNovaDemanda()"><i class="fas fa-plus" aria-hidden="true"></i> Nova demanda</button>
                     </div>
                 </div>
+                <!-- Os cartões são preenchidos por assets/js/03-dashboard.js, conforme o período, a unidade e o que a pessoa pode ver -->
                 <div class="pz-quadro" id="pz-quadro">
-                    <p class="pz-aviso" id="pz-aviso">Carregando as demandas...</p>
-                    <div class="pz-agora" id="pz-agora" hidden>
+                    <p class="pz-aviso" id="pz-aviso">Carregando os dados...</p>
+                    <div class="pz-numeros" id="pz-numeros" role="group" aria-label="Números do período. Escolha um para ver mês a mês no gráfico" hidden></div>
+                    <div class="pz-card" id="pz-tendencia" hidden></div>
+                    <div class="pz-card" id="pz-espacos" hidden></div>
+                    <div class="pz-card" id="pz-eventos" hidden></div>
+                    <div class="pz-card" id="pz-sla" hidden></div>
+                    <div class="pz-card" id="pz-acesso" hidden></div>
+                    <div class="pz-card" id="pz-garagem" hidden></div>
+                    <div class="pz-card pz-agora" id="pz-agora" hidden>
                         <div class="pz-prazo">
                             <div id="pz-resumo"></div>
                             <div class="pz-grafico" id="pz-grafico"></div>
                         </div>
                         <div class="pz-fila" id="pz-fila"></div>
                     </div>
-                    <div class="pz-periodo" id="pz-periodo" hidden>
-                        <div class="pz-periodo-topo">
-                            <h3 class="pn-titulo">Desempenho</h3>
-                            <label class="pn-mes-sel"><span class="sr-only">Período do desempenho</span><select id="dash-filtro-mes" onchange="this.dataset.escolhido = '1'; renderizarDashboard()"></select></label>
-                            <span class="pz-papel" id="pz-periodo-papel"></span>
-                        </div>
-                        <div class="pz-numeros" id="pz-numeros"></div>
-                        <div class="pz-detalhe">
-                            <div id="pz-meses"></div>
-                            <div id="pz-servicos"></div>
-                        </div>
-                    </div>
+                    <p class="pz-rodape" id="pz-rodape" hidden></p>
                 </div>
             </section>
 

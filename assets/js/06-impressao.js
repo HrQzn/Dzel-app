@@ -772,9 +772,11 @@ ${paginaFoto}
                 if (!semRestr) periodoLabel += '  |  Escopo: ' + (escCats.length ? escCats.join(', ') : 'Sem areas atribuidas');
 
                 const listaDemandas   = (demandasEscopoDash() || []).filter(d => !filtroMes || (d.data||'').startsWith(filtroMes));
-                const listaFrota      = (frota      || []).filter(f => !filtroMes || (f.hora_inicial||'').startsWith(filtroMes));
-                const listaVisitantes = (visitantes || []).filter(v => !filtroMes || (v.entrada||'').startsWith(filtroMes));
-                const listaEventos    = (eventos    || []).filter(e => !filtroMes || (e.data||'').startsWith(filtroMes));
+                // Mesmas contas do Painel: o mês da entrada é o de Brasília e evento marcado para depois de hoje ainda não conta
+                const hoje            = DateUtils.getToInput().slice(0, 10);
+                const listaFrota      = (frota      || []).filter(f => !filtroMes || _pzLocal(f.hora_inicial).startsWith(filtroMes));
+                const listaVisitantes = (visitantes || []).filter(v => !filtroMes || _pzLocal(v.entrada).startsWith(filtroMes));
+                const listaEventos    = (eventos    || []).filter(e => (e.data||'') <= hoje && (!filtroMes || (e.data||'').startsWith(filtroMes)));
                 const listaCrachas    = (crachas    || []).filter(c => !filtroMes || (c.data_solicitacao||'').startsWith(filtroMes));
 
                 let counts = { 'AR': 0, 'PREDIAL': 0, 'LIMPEZA': 0, 'RAMAL': 0, 'OUTROS': 0 };
@@ -1091,7 +1093,9 @@ ${paginaFoto}
 
                 // ─── INDICADORES OPERACIONAIS — mini-cards (18mm) ────────
                 // Usuário restrito só vê indicadores dos módulos permitidos
-                const fluxoMedio = Math.ceil(listaFrota.length / (filtroMes ? 30 : (listaFrota.length > 0 ? 365 : 1)));
+                // Média dos dias com movimento, como no Painel
+                const diasGaragem = listaFrota.map(f => _pzLocal(f.hora_inicial).slice(0, 10)).filter(Boolean);
+                const fluxoMedio = diasGaragem.length ? Math.round(diasGaragem.length / new Set(diasGaragem).size) : 0;
                 const ind = [];
                 if (semRestr) ind.push({ lbl: 'SEGURANCA ELETRONICA', val: '161', sub: 'Cameras (CFTV) - Monitoramento 24h' });
                 if (semRestr || pode('veiculos', 'ver')) {

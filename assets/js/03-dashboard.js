@@ -1,11 +1,13 @@
         // ════════════════════════════════════════════════════════════════
-        // PAINEL — um quadro só, calculado no navegador a partir das demandas
-        // já carregadas. Em cima, o agora: quantas estão em aberto, quanto
-        // passaram do prazo e quais resolver primeiro. Embaixo, o desempenho
-        // no período escolhido. Laranja tem um significado só no quadro:
-        // passou do prazo de SLA. Respeita o escopo do usuário
-        // (demandasEscopoDash) e usa só HTML, SVG e as variáveis do tema,
-        // então muda de cor junto com o tema e não depende do Chart.js.
+        // PAINEL — cartões calculados no navegador com o que já está
+        // carregado. No alto, os números do período (visitantes, garagem, eventos,
+        // participantes, demandas e SLA); cada um escolhe o que o gráfico mês a
+        // mês mostra. No meio, o detalhe de cada assunto. Por último, as
+        // demandas em aberto agora. O período e a unidade valem para tudo,
+        // menos para o que é de agora. Cada pessoa só vê os módulos liberados
+        // para ela (e, nas demandas, o escopo de demandasEscopoDash). Usa só
+        // HTML, SVG e as variáveis do tema, então muda de cor junto com ele e
+        // não depende do Chart.js.
         // ════════════════════════════════════════════════════════════════
         const _PN_CATS = [
             { cat: 'PREDIAL', nome: 'Predial',         aba: 'predial' },
@@ -88,7 +90,7 @@
             const aberta = d.status !== 'Concluído';
             const h = aberta ? idadeAberta(d) : tempoResolucao(d);
             const meta = metaSLA(d), fim = aberta ? null : _parseFim(d);
-            return { d, aberta, h, meta, passou: h != null && h > meta, ini: _parseAbertura(d), fim, mes: (d.data || '').slice(0, 7), mesFim: fim ? _pnChaveMes(fim) : '' };
+            return { d, aberta, h, meta, passou: h != null && h > meta, ini: _parseAbertura(d), fim, dia: d.data || '', mes: (d.data || '').slice(0, 7), mesFim: fim ? _pnChaveMes(fim) : '' };
         }
         // Mesmas regras de computeDashboardSLA (e do PDF): SLA e tempo só das concluídas com horário medido
         function _pnResumir(medidas) {
@@ -111,19 +113,16 @@
             };
         }
 
-        // ── Seletor de período: do mês atual até o primeiro mês com demanda ──
-        function _pnPreencherMeses(lista) {
+        // ── Seletor de período: do mês atual até o primeiro mês com registro ──
+        function _pnPreencherMeses(primeiro) {
             const sel = document.getElementById('dash-filtro-mes');
             if (!sel) return '';
-            const atual = _pnChaveMes(_pnHoje());
-            let primeiro = atual;
-            lista.forEach(d => { const k = (d.data || '').slice(0, 7); if (/^\d{4}-\d{2}$/.test(k) && k < primeiro) primeiro = k; });
             const opcoes = [];
-            let [y, m] = atual.split('-').map(Number);
+            let [y, m] = _pnChaveMes(_pnHoje()).split('-').map(Number);
             for (let i = 0; i < 60; i++) {
                 const k = y + '-' + String(m).padStart(2, '0');
                 opcoes.push(k);
-                if (k <= primeiro) break;
+                if (!primeiro || k <= primeiro) break;
                 m--; if (m === 0) { m = 12; y--; }
             }
             const assinatura = opcoes.join(',');
@@ -139,6 +138,375 @@
         }
 
         // ════════════════════════════════════════════════════════════════
+        // DADOS — só os módulos liberados para a pessoa e a unidade escolhida
+        // ════════════════════════════════════════════════════════════════
+        const _PZ_NUMEROS = [
+            { id: 'visitantes',    nome: 'Visitantes',    un: 'visitantes',    modulo: 'visitantes' },
+            { id: 'garagem',       nome: 'Garagem',       un: 'veículos',      modulo: 'veiculos', titulo: 'Veículos' },
+            { id: 'eventos',       nome: 'Eventos',       un: 'eventos',       modulo: 'eventos' },
+            { id: 'participantes', nome: 'Participantes', un: 'participantes', modulo: 'eventos' },
+            { id: 'demandas',      nome: 'Demandas',      un: 'demandas',      modulo: 'demandas' },
+            { id: 'sla',           nome: 'SLA cumprido',  un: '',              modulo: 'demandas' }
+        ];
+        const _PZ_ESPACOS = { teatro: 'Teatro', nobre: 'Salão Nobre', juntos: 'Teatro e Salão Nobre', outros: 'Outros espaços' };
+        const _PZ_SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+        let _pzDados = null;        // o que foi lido no último desenho
+        let _pzEscolha = '';        // número escolhido para o gráfico ('' = o padrão)
+        let _pzVista = 'grafico';   // ou 'tabela'
+        let _pzNoGrafico = null;    // número que está no gráfico
+        let _pzAbriu = false;       // a animação da linha roda uma vez por acesso
+
+        // Dia e hora de Brasília. Conta na mão porque toLocaleString é lento para milhares de entradas
+        // (o horário de verão acabou em 2019, antes do primeiro registro)
+        function _pzLocal(iso) { const t = Date.parse(iso || ''); return isNaN(t) ? '' : new Date(t - 10800000).toISOString(); }
+        // O local do evento é texto livre: separa os dois espaços principais e as reservas que usam ambos
+        function _pzEspaco(local) {
+            const s = _pnNorm(local), teatro = /TEATRO/.test(s), nobre = /NOBRE/.test(s);
+            return teatro && nobre ? 'juntos' : teatro ? 'teatro' : nobre ? 'nobre' : 'outros';
+        }
+        function _pzMenorMes(a, k) { return /^\d{4}-\d{2}$/.test(k) && (!a || k < a) ? k : a; }
+        function _pzPublico(lista) { return lista.reduce((s, x) => s + x.publico, 0); }
+
+        // Uma entrada, de pessoa ou de veículo, no horário de Brasília. Fica sem hora quando a planilha importada só tinha
+        // a data (meia-noite em ponto) e sem tempo quando a saída é de outro dia: quase sempre foi esquecida e distorceria a média
+        function _pzEntrada(entrada, saida) {
+            const q = _pzLocal(entrada), dia = q.slice(0, 10), t = Date.parse(saida || '') - Date.parse(entrada || '');
+            return { dia, mes: q.slice(0, 7), hora: q.slice(11, 16) === '00:00' ? '' : q.slice(11, 13), tempo: t > 0 && _pzLocal(saida).startsWith(dia) ? t : 0 };
+        }
+
+        function _pzColher() {
+            const unidade = _valor('dash-filtro-unidade'), cats = dashCategoriasPermitidas(), agora = _pnHoje();
+            const hoje = _pnChaveMes(agora) + '-' + String(agora.getDate()).padStart(2, '0');
+            const vDem = cats === null || cats.length > 0, vVis = pode('visitantes', 'ver'), vGar = pode('veiculos', 'ver'), vEv = pode('eventos', 'ver'), vCr = pode('crachas', 'ver');
+            const dems = vDem ? demandasEscopoDash() || [] : [];
+            const visitas = (vVis ? visitantes : []).map(v => Object.assign({ v }, _pzEntrada(v.entrada, v.saida)));
+            const carros = (vGar ? frota : []).map(v => Object.assign({ v }, _pzEntrada(v.hora_inicial, v.hora_final)));
+            const evs = (vEv ? eventos : []).map(e => ({ e, dia: e.data || '', mes: (e.data || '').slice(0, 7), publico: parseInt(e.publico, 10) || 0, espaco: _pzEspaco(e.local) }));
+            const pedidos = (vCr ? crachas : []).map(c => ({ c, mes: (c.data_solicitacao || '').slice(0, 7) }));
+            // O começo do período vem de tudo que a pessoa vê: trocar de unidade não muda a lista de meses
+            let primeiro = dems.reduce((a, d) => _pzMenorMes(a, (d.data || '').slice(0, 7)), '');
+            [visitas, carros, evs, pedidos].forEach(l => { primeiro = l.reduce((a, x) => _pzMenorMes(a, x.mes), primeiro); });
+
+            // Eventos e crachás não têm unidade no cadastro: são todos da Sede
+            const sede = !unidade || unidade === 'Sede', daUnidade = x => !unidade || (x.v.unidade || 'Sede') === unidade;
+            const D = {
+                unidade, primeiro, hoje, ve: { demandas: vDem, visitantes: vVis, veiculos: vGar, eventos: vEv && sede, crachas: vCr && sede },
+                medidas: dems.filter(d => !unidade || unidadeDe(d) === unidade).map(_pnMedir),
+                visitas: visitas.filter(daUnidade), carros: carros.filter(daUnidade),
+                // Evento marcado para depois de hoje ainda não tem participantes de verdade: fica fora das somas
+                evs: sede ? evs.filter(x => x.dia <= hoje) : [], marcados: sede ? evs.filter(x => x.dia > hoje) : [], pedidos: sede ? pedidos : []
+            };
+            const porMes = {}, linha = k => porMes[k] = porMes[k] || { visitantes: 0, garagem: 0, eventos: 0, participantes: 0, medidas: [] };
+            D.visitas.forEach(x => { linha(x.mes).visitantes++; });
+            D.carros.forEach(x => { linha(x.mes).garagem++; });
+            D.evs.forEach(x => { const l = linha(x.mes); l.eventos++; l.participantes += x.publico; });
+            D.medidas.forEach(m => { linha(m.mes).medidas.push(m); });
+            Object.values(porMes).forEach(l => { const r = _pnResumir(l.medidas); l.demandas = r.total; l.sla = r.sla; });
+            // Antes do primeiro registro de cada número não havia controle: é "sem dado", não zero
+            D.inicio = {};
+            _PZ_NUMEROS.forEach(({ id }) => { D.inicio[id] = Object.keys(porMes).reduce((a, k) => porMes[k][id] ? _pzMenorMes(a, k) : a, ''); });
+            D.valor = (id, k) => !D.inicio[id] || k < D.inicio[id] ? null : porMes[k] ? porMes[k][id] : id === 'sla' ? null : 0;
+            return D;
+        }
+
+        // ════════════════════════════════════════════════════════════════
+        // NÚMEROS DO PERÍODO — cada um é também o botão que escolhe o gráfico
+        // ════════════════════════════════════════════════════════════════
+        function _pzFaixa(D, mes, numeros, escolhido) {
+            const el = document.getElementById('pz-numeros'), hoje = _pnHoje(), dia = hoje.getDate(), atual = _pnChaveMes(hoje);
+            const antes = mes ? _pnMesAnterior(mes) : '', nomeAntes = antes ? _pnNomeMes(antes, false).toLowerCase() : '';
+            const doMes = lista => mes ? lista.filter(x => x.mes === mes) : lista;
+            // Mês em andamento: compara com o mesmo pedaço do mês anterior
+            const pedaco = mes === atual && dia < new Date(hoje.getFullYear(), hoje.getMonth(), 0).getDate();
+            const compara = (id, lista, conta, escreve = _pnNum) => mes === D.inicio[id] ? 'primeiro mês com registro'
+                : `${escreve(conta(lista.filter(x => x.mes === antes && (!pedaco || parseInt(x.dia.slice(8), 10) <= dia))))} ${pedaco ? `até ${dia} de` : 'em'} ${nomeAntes}`;
+            const quantos = l => l.length;
+
+            const conta = {
+                visitantes() {
+                    return [_pnNum(doMes(D.visitas).length), mes ? compara('visitantes', D.visitas, quantos) : 'desde ' + _pnNomeMes(D.inicio.visitantes).toLowerCase()];
+                },
+                garagem() {
+                    const veiculos = v => `${_pnNum(v)} ${v === 1 ? 'veículo' : 'veículos'}`;
+                    return [_pnNum(doMes(D.carros).length), mes ? compara('garagem', D.carros, quantos, veiculos) : 'veículos desde ' + _pnNomeMes(D.inicio.garagem).toLowerCase()];
+                },
+                eventos() {
+                    const l = doMes(D.evs), marcados = doMes(D.marcados).length;
+                    const fechados = D.evs.filter(x => x.mes < atual), n = new Set(fechados.map(x => x.mes)).size;
+                    return [_pnNum(l.length), marcados ? `mais ${_pnNum(marcados)} ${marcados === 1 ? 'marcado' : 'marcados'}`
+                        : mes ? compara('eventos', D.evs, quantos) : n ? `média de ${_pnNum(Math.round(fechados.length / n))} por mês` : ''];
+                },
+                participantes() {
+                    const l = doMes(D.evs), p = _pzPublico(l);
+                    return [_pnNum(p), mes ? compara('participantes', D.evs, _pzPublico) : l.length ? `média de ${_pnNum(Math.round(p / l.length))} por evento` : ''];
+                },
+                demandas() {
+                    const r = _pnResumir(doMes(D.medidas)), atrasadas = D.medidas.filter(m => m.aberta && m.passou).length;
+                    return [_pnNum(r.total), mes ? compara('demandas', D.medidas, quantos) : r.abertas ? `<span class="pz-junto">${_pnNum(r.abertas)} em aberto${atrasadas ? `,</span> <span class="pz-junto">${_pnNum(atrasadas)} ${atrasadas === 1 ? 'atrasada' : 'atrasadas'}` : ''}</span>` : 'nenhuma em aberto'];
+                },
+                sla() {
+                    const r = _pnResumir(doMes(D.medidas)), a = mes ? D.valor('sla', antes) : null;
+                    return [r.sla == null ? '—' : r.sla + '%', !r.medidas ? 'nenhuma concluída para medir' : a != null ? `${a}% em ${nomeAntes}` : `de ${_pnNum(r.medidas)} ${r.medidas === 1 ? 'concluída' : 'concluídas'}`];
+                }
+            };
+            const nunca = { visitantes: 'sem registros na Recepção', garagem: 'sem registros na Garagem', eventos: D.marcados.length ? '' : 'sem eventos registrados', participantes: 'sem participantes informados' };
+            el.style.setProperty('--n', numeros.length); el.classList.toggle('seis', numeros.length === 6);
+            el.innerHTML = numeros.map(n => {
+                const [valor, sub] = !D.inicio[n.id] && nunca[n.id] ? ['—', nunca[n.id]]
+                    : mes && nunca[n.id] != null && mes < D.inicio[n.id] ? ['—', 'sem registro nesse mês'] : conta[n.id]();
+                const miolo = `<span class="pz-n-rot">${n.nome}</span><span class="pz-n-val">${valor}</span><span class="pz-n-sub">${sub}</span>`;
+                const classe = 'pz-num' + (valor === '—' ? ' sem' : '');
+                return numeros.length < 2 ? `<div class="${classe}">${miolo}</div>`
+                    : `<button type="button" class="${classe}" data-num="${n.id}" data-foco="num-${n.id}" aria-pressed="${n === escolhido}" title="Ver mês a mês no gráfico">${miolo}</button>`;
+            }).join('');
+        }
+
+        // ════════════════════════════════════════════════════════════════
+        // MÊS A MÊS — linha do número escolhido, ou a tabela com todos eles
+        // ════════════════════════════════════════════════════════════════
+        // Escala com números redondos, de 3 a 5 divisões
+        function _pzEscala(max) {
+            const m = Math.max(1, max), base = 10 ** Math.floor(Math.log10(m / 5));
+            const passo = Math.max(1, [1, 2, 5, 10].map(n => n * base).find(p => p >= m / 5));
+            return { passo, topo: Math.ceil(m / passo) * passo };
+        }
+        // Curva que passa por todos os meses sem inventar picos entre eles (cúbica monotônica): um trecho por par de meses
+        function _pzCurva(p) {
+            const n = p.length, f = v => v.toFixed(2), m = [];
+            for (let i = 0; i < n - 1; i++) m[i] = (p[i + 1].y - p[i].y) / (p[i + 1].x - p[i].x);
+            const t = p.map((_, i) => i === 0 ? m[0] : i === n - 1 ? m[n - 2] : m[i - 1] * m[i] <= 0 ? 0 : 2 * m[i - 1] * m[i] / (m[i - 1] + m[i]));
+            return m.map((_, i) => { const a = p[i], b = p[i + 1], d = (b.x - a.x) / 3; return `C${f(a.x + d)} ${f(a.y + t[i] * d)} ${f(b.x - d)} ${f(b.y - t[i + 1] * d)} ${f(b.x)} ${f(b.y)}`; });
+        }
+        // Os últimos 12 meses, ou 12 a partir do escolhido quando ele é mais antigo. Sem os que vêm antes do primeiro registro
+        function _pzJanela(D, mes) {
+            const soma = (k, n) => { const [y, m] = k.split('-').map(Number); return _pnChaveMes(new Date(y, m - 1 + n, 1)); };
+            const ano = soma(_pnChaveMes(_pnHoje()), -11), ini = mes && mes < ano ? mes : ano;
+            const meses = Array.from({ length: 12 }, (_, i) => soma(ini, i));
+            return meses.filter(k => k >= D.primeiro);
+        }
+        function _pzValor(num, v) { return v == null ? '—' : num.id === 'sla' ? v + '%' : _pnNum(v); }
+        function _pzComUnidade(num, v) { return num.id === 'sla' ? (v == null ? 'SLA sem medição' : `SLA de ${v}%`) : `${_pnNum(v)} ${v === 1 ? num.un.slice(0, -1) : num.un}`; }
+
+        // 'Março de 2026'; o mês em andamento diz até onde conta
+        function _pzMesEAte(k) { const h = _pnHoje(); return _pnNomeMes(k) + (k === _pnChaveMes(h) ? `, até o dia ${h.getDate()}` : ''); }
+
+        function _pzTendencia(D, mes, numeros, num) {
+            const el = document.getElementById('pz-tendencia'), tabela = _pzVista === 'tabela';
+            el.classList.toggle('abre', !_pzAbriu); _pzAbriu = true;   // a linha se desenha na primeira vez; depois só troca
+            const vista = (id, nome) => `<button type="button" data-vista="${id}" data-foco="vista-${id}" aria-pressed="${_pzVista === id}">${nome}</button>`;
+            el.innerHTML = `
+                <div class="pn-topo"><h3 class="pn-titulo">${tabela ? 'Mês a mês' : (num.titulo || num.nome) + ' por mês'}</h3>
+                    <div class="pz-vistas" role="group" aria-label="Ver os meses em">${vista('grafico', 'Gráfico')}${vista('tabela', 'Tabela')}</div></div>
+                ${tabela ? _pzTabela(D, mes, numeros) : _pzLinha(D, mes, num)}`;
+        }
+
+        function _pzTabela(D, mes, numeros) {
+            const meses = (document.getElementById('dash-filtro-mes').dataset.opcoes || '').split(',');
+            const total = { visitantes: D.inicio.visitantes ? D.visitas.length : null, garagem: D.inicio.garagem ? D.carros.length : null, eventos: D.evs.length, participantes: _pzPublico(D.evs), demandas: D.medidas.length, sla: _pnResumir(D.medidas).sla };
+            // O nome curto aparece onde o cartão é estreito, para a tabela caber sem rolar de lado
+            const linha = (nome, curto, valor, classe) => `<tr${classe ? ` class="${classe}"` : ''}><th scope="row"><span class="pz-longo">${nome}</span><span class="pz-curto">${curto}</span></th>${numeros.map(n => `<td>${_pzValor(n, valor(n.id))}</td>`).join('')}</tr>`;
+            return `<div class="pz-rolagem" tabindex="0" role="region" aria-label="Tabela com os números de cada mês" data-foco="tabela">
+                <table class="pz-tab"><thead><tr><th scope="col">Mês</th>${numeros.map(n => `<th scope="col">${n.id === 'sla' ? 'SLA' : n.nome}</th>`).join('')}</tr></thead>
+                <tbody>${meses.map(k => linha(_pnNomeMes(k), `${_pnNomeMes(k, false).slice(0, 3)} ${k.slice(0, 4)}`, id => D.valor(id, k), k === mes ? 'escolhido' : '')).join('')}</tbody>
+                <tfoot>${linha('Todo o período', 'Total', id => total[id])}</tfoot></table></div>`;
+        }
+
+        function _pzLinha(D, mes, num) {
+            const hoje = _pnHoje(), atual = _pnChaveMes(hoje), sla = num.id === 'sla', meses = _pzJanela(D, mes);
+            const pontos = meses.map((k, i) => ({ k, i, v: D.valor(num.id, k), x: (i + 0.5) * 100 / meses.length }));
+            const comDado = pontos.filter(p => p.v != null);
+            if (!comDado.length) return `<p class="pz-vazio">${{ visitantes: 'O gráfico aparece quando houver entradas registradas na Recepção.', garagem: 'O gráfico aparece quando houver veículos registrados na Garagem.' }[num.id] || 'Ainda não há dados para este gráfico.'}</p>`;
+
+            const { passo, topo } = sla ? { passo: 25, topo: 100 } : _pzEscala(Math.max(...comDado.map(p => p.v)));
+            comDado.forEach(p => { p.y = 100 - p.v * 100 / topo; });
+            const marcas = Array.from({ length: Math.round(topo / passo) + 1 }, (_, i) => i * passo);
+
+            // Um traço por sequência de meses com dado. O mês em andamento entra tracejado, porque ainda vai crescer
+            const seguidos = [];
+            comDado.forEach(p => { const u = seguidos[seguidos.length - 1]; if (u && u[u.length - 1].i === p.i - 1) u.push(p); else seguidos.push([p]); });
+            const em = p => `${p.x.toFixed(2)} ${p.y.toFixed(2)}`;
+            const tracos = seguidos.map(s => {
+                const c = _pzCurva(s), fim = s[s.length - 1], aberto = fim.k === atual && c.length ? c.pop() : '';
+                return `<path class="pz-area" d="M${s[0].x.toFixed(2)} 100L${em(s[0])}${c.join('')}${aberto}L${fim.x.toFixed(2)} 100Z"/>`
+                    + (c.length ? `<path class="pz-fio" d="M${em(s[0])}${c.join('')}"/>` : '')
+                    + (aberto ? `<path class="pz-fio aberto" d="M${em(s[s.length - 2])}${aberto}"/>` : '');
+            }).join('');
+
+            // A chamada aponta o mês escolhido ou, no período todo, o maior mês
+            const alvo = mes ? comDado.find(p => p.k === mes) : comDado.reduce((a, p) => p.v && (!a || p.v > a.v) ? p : a, null);
+            const lado = !alvo ? '' : alvo.i < 2 ? 'ini' : alvo.i > meses.length - 3 ? 'fim' : '';
+            const chamada = !alvo ? '' : `<div class="pz-chamada ${lado}" style="left:${alvo.x.toFixed(2)}%;--y:${alvo.y.toFixed(2)}%" aria-hidden="true"><i></i><span><b>${_pzValor(num, alvo.v)}</b> em ${_pnNomeMes(alvo.k, false).toLowerCase()}</span></div>`;
+            const faixas = pontos.map(p => {
+                const curto = _PN_MESES[parseInt(p.k.slice(5), 10) - 1].slice(0, 3), ano = !p.i || p.k.endsWith('-01') ? `<small>${p.k.slice(0, 4)}</small>` : '';
+                return `<button type="button" class="pz-banda" data-mes="${p.k}" data-foco="mes-${p.k}" aria-pressed="${p.k === mes}" aria-label="${_pzMesEAte(p.k)}: ${p.v == null ? 'sem registro' : _pzComUnidade(num, p.v)}">
+                    ${p.v == null ? '' : `<i style="--y:${p.y.toFixed(2)}%"></i>`}<span>${curto}${ano}</span></button>`;
+            }).join('');
+
+            // Rodapé: a média dos meses fechados ou, com um mês escolhido, ele ao lado da média
+            const fechados = comDado.filter(p => p.k !== atual), ateHoje = `até o dia ${hoje.getDate()}`;
+            const media = sla ? _pnResumir(D.medidas.filter(m => m.mes >= meses[0] && m.mes <= meses[meses.length - 1])).sla
+                : fechados.length ? Math.round(fechados.reduce((s, p) => s + p.v, 0) / fechados.length) : null;
+            const doMes = mes ? D.valor(num.id, mes) : media == null ? comDado[comDado.length - 1].v : media, un = sla ? 'das concluídas no prazo' : num.un;
+            const [texto, nota] = mes
+                ? [`${doMes == null ? 'sem registro' : un} em ${_pnNomeMes(mes, false).toLowerCase()}${mes === atual ? ', ' + ateHoje : ''}`, media == null ? '' : sla ? `${media}% em ${meses.length} meses` : `média mensal de ${_pnNum(media)}`]
+                : [media == null ? `${un} até agora` : sla ? `${un}, em ${meses.length} meses` : `${un} por mês, em média`, `${_pnNomeMes(atual, false)} conta ${ateHoje}`];
+            return `
+                <div class="pz-graf" style="--eixo:${sla ? 4.6 : _pnNum(topo).length}">
+                    <div class="pz-escala" aria-hidden="true">${marcas.map(v => `<i style="bottom:${v * 100 / topo}%"><b>${_pzValor(num, v)}</b></i>`).join('')}</div>
+                    <div class="pz-plot" style="--n:${meses.length}">
+                        <svg class="pz-traco" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="pz-brilho" x2="0" y2="1"><stop class="pz-b1" offset="0"/><stop class="pz-b2" offset="1"/></linearGradient></defs>${tracos}</svg>
+                        ${chamada}<div class="pz-bandas" role="group" aria-label="${num.titulo || num.nome} por mês. Escolha um mês para ver só ele.">${faixas}</div>
+                    </div>
+                </div>
+                <p class="pz-graf-pe"><b>${_pzValor(num, doMes)}</b> <span>${texto}</span>${nota ? `<small>${nota}</small>` : ''}</p>`;
+        }
+
+        // Faixa de números e gráfico. Trocar só o número ou a vista não refaz as contas do resto
+        function _pzAlto() {
+            const D = _pzDados, mes = _valor('dash-filtro-mes'), numeros = _PZ_NUMEROS.filter(n => D.ve[n.modulo]);
+            const num = numeros.find(n => n.id === _pzEscolha) || numeros.find(n => n.id === 'participantes' && D.inicio[n.id]) || numeros.find(n => D.inicio[n.id]) || numeros[0];
+            document.getElementById('pz-numeros').hidden = document.getElementById('pz-tendencia').hidden = !num;
+            _pzNoGrafico = num || null;
+            if (!num) return;
+            _pzFaixa(D, mes, numeros, num);
+            _pzTendencia(D, mes, numeros, num);
+        }
+
+        // ════════════════════════════════════════════════════════════════
+        // CARTÕES — espaços, maiores eventos, atendimento, acesso, garagem
+        // ════════════════════════════════════════════════════════════════
+        function _pzTopo(titulo, link, acao) {
+            return `<div class="pn-topo"><h3 class="pn-titulo">${titulo}</h3>${link ? `<button type="button" class="pn-link" data-foco="${acao}" onclick="painelVerAba('${acao}')">${link}</button>` : ''}</div>`;
+        }
+        function _pzQuando(mes) { return mes ? 'em ' + _pnNomeMes(mes, false).toLowerCase() : 'no período'; }
+        // Barra dividida entre os grupos; a parte pequena fica sem o número, que não caberia
+        function _pzPilha(grupos) {
+            const total = grupos.reduce((s, g) => s + g.p, 0);
+            return !total ? '' : `<div class="pz-pilha" aria-hidden="true">${grupos.filter(g => g.p).map(g => { const parte = g.p * 100 / total; return `<i class="${g.cor}" style="flex-grow:${parte.toFixed(3)}">${parte >= 12 ? Math.round(parte) + '%' : ''}</i>`; }).join('')}</div>`;
+        }
+
+        function _pzEspacos(D, mes) {
+            const lista = D.evs.filter(x => !mes || x.mes === mes), cores = { teatro: 'pz-cor1', nobre: 'pz-cor2', juntos: 'pz-cor3', outros: 'pz-cor0' };
+            const grupos = Object.entries(_PZ_ESPACOS).map(([id, nome]) => { const l = lista.filter(x => x.espaco === id); return { cor: cores[id], nome, n: l.length, p: _pzPublico(l) }; }).filter(g => g.n);
+            const cartoes = grupos.map(g => `<li><h4><i class="${g.cor}" aria-hidden="true"></i>${g.nome}</h4>
+                    <p><b>${_pnNum(g.p)}</b> ${g.p === 1 ? 'participante' : 'participantes'}</p>
+                    <p><b>${_pnNum(g.n)}</b> ${g.n === 1 ? 'evento' : `eventos, <span class="pz-junto">média de ${_pnNum(Math.round(g.p / g.n))}</span>`}</p></li>`).join('');
+            document.getElementById('pz-espacos').innerHTML = _pzTopo('Participantes por espaço') + (!lista.length ? `<p class="pz-vazio">Nenhum evento ${_pzQuando(mes)}.</p>`
+                : `${_pzPilha(grupos)}<ul class="pz-esp${grupos.length < 3 ? ' largo' : ''}">${cartoes}</ul>`);
+        }
+
+        function _pzEventos(D, mes) {
+            const lista = D.evs.filter(x => !mes || x.mes === mes);
+            const maiores = lista.filter(x => x.publico > 0).sort((a, b) => b.publico - a.publico || b.dia.localeCompare(a.dia)).slice(0, 5);
+            const ano = String(_pnHoje().getFullYear());
+            const itens = maiores.map(({ e, dia, publico, espaco }) => {
+                const quando = /^\d{4}-\d{2}-\d{2}$/.test(dia) ? `<span class="pz-junto">${parseInt(dia.slice(8), 10)} de ${_PN_MESES[parseInt(dia.slice(5, 7), 10) - 1]}${dia.slice(0, 4) === ano ? '' : ' de ' + dia.slice(0, 4)}</span>` : '';
+                const nome = esc(e.nome || 'Sem nome');
+                return `<li><b title="${nome}">${nome}</b><strong>${_pnNum(publico)}<span class="sr-only"> ${publico === 1 ? 'participante' : 'participantes'}</span></strong>
+                    <span>${[espaco === 'outros' ? esc(e.local || '') : _PZ_ESPACOS[espaco], quando].filter(Boolean).join(', ')}</span>${e.tipo ? `<i class="pz-tipo${e.tipo === 'Externo' ? ' externo' : ''}">${esc(e.tipo)}</i>` : ''}</li>`;
+            }).join('');
+            const externos = lista.filter(x => x.e.tipo === 'Externo').length, internos = lista.length - externos, cafe = lista.filter(x => x.e.coffee).length;
+            document.getElementById('pz-eventos').innerHTML = _pzTopo('Maiores eventos', 'Ver eventos', 'eventos') + (!lista.length ? `<p class="pz-vazio">Nenhum evento ${_pzQuando(mes)}.</p>`
+                : (itens ? `<p class="pn-desc">Por número de participantes</p><ol class="pz-lista">${itens}</ol>` : '<p class="pz-vazio">Nenhum evento com o número de participantes informado.</p>')
+                + `<ul class="pz-destaque trio">${[[internos, internos === 1 ? 'interno' : 'internos'], [externos, externos === 1 ? 'externo' : 'externos'], [cafe, 'com coffee break']].map(([n, nome]) => `<li><b>${_pnNum(n)}</b><span>${nome}</span></li>`).join('')}</ul>`);
+        }
+
+        function _pzSla(D, mes) {
+            const lista = D.medidas.filter(m => !mes || m.mes === mes), r = _pnResumir(lista);
+            const concluidas = mes ? D.medidas.filter(m => m.mesFim === mes).length : 0;   // no mês, inclusive as que entraram antes dele
+            const umaArea = _pzUmaArea(), grupos = {};
+            lista.forEach(m => {
+                const nome = umaArea ? m.d.prioridade || 'Sem prioridade' : _PN_SERVICOS[(m.d.contratada || '').trim().toUpperCase()] || 'Outros';
+                (grupos[nome] = grupos[nome] || []).push(m);
+            });
+            // Cinco linhas no máximo: os serviços menores entram em Outros
+            if (Object.keys(grupos).length > 5) Object.keys(grupos).filter(n => n !== 'Outros').sort((a, b) => grupos[b].length - grupos[a].length).slice(4).forEach(n => {
+                grupos.Outros = (grupos.Outros || []).concat(grupos[n]); delete grupos[n];
+            });
+            const linhas = Object.entries(grupos).map(([nome, l]) => Object.assign({ nome }, _pnResumir(l)))
+                .sort((a, b) => umaArea ? (_PESO_PRIORIDADE[a.nome] ?? 3) - (_PESO_PRIORIDADE[b.nome] ?? 3) : (a.nome === 'Outros') - (b.nome === 'Outros') || b.total - a.total);
+            const [tm, tmU] = _pnDuracao(r.media), [md, mdU] = _pnDuracao(r.mediana);
+            const arco = 'M17 100A83 83 0 0 1 183 100';
+            // Com uma linha só, a tabela repetiria o arco
+            const tabela = linhas.length < 2 ? '' : `
+                <table class="pz-tab pz-tab-sla"><thead><tr><th scope="col">${umaArea ? 'Prioridade' : 'Serviço'}</th><th scope="col">Total</th><th scope="col">Tempo</th><th scope="col">SLA</th></tr></thead>
+                <tbody>${linhas.map(x => `<tr><th scope="row">${esc(x.nome)}</th><td>${_pnNum(x.total)}</td><td>${formatarDuracao(x.media)}</td><td>${x.sla == null ? '—' : x.sla + '%'}</td></tr>
+                    <tr class="pz-medidor" aria-hidden="true"><td colspan="4"><span><i style="width:${x.sla || 0}%"></i></span></td></tr>`).join('')}</tbody></table>`;
+            document.getElementById('pz-sla').innerHTML = _pzTopo('Atendimento das demandas') + (!lista.length ? `<p class="pz-vazio">Nenhuma demanda ${_pzQuando(mes)}.</p>` : `
+                <div class="pz-arco" role="img" aria-label="${r.sla == null ? 'Nenhuma demanda concluída para medir o SLA' : `SLA cumprido em ${r.sla}% das ${_pnNum(r.medidas)} demandas concluídas`}">
+                    <svg viewBox="0 0 200 110" aria-hidden="true"><path class="pz-arco-trilho" d="${arco}"/>${r.sla ? `<path class="pz-arco-valor" d="${arco}" pathLength="100" stroke-dasharray="${r.sla} 200"/>` : ''}<text x="100" y="97" text-anchor="middle">${r.sla == null ? '—' : r.sla + '%'}</text></svg>
+                    <p>${r.sla == null ? 'nenhuma concluída para medir' : r.medidas === 1 ? 'da única concluída no prazo' : `das ${_pnNum(r.medidas)} concluídas saíram no prazo`}</p>
+                </div>${tabela}
+                <div class="pz-destaque"><b>${tm} <small>${tmU}</small></b><span>da abertura à conclusão, em média</span>
+                    <span>${[r.medidas ? `metade sai em até ${md} ${mdU}` : '', mes ? `<span class="pz-junto">${_pnNum(concluidas)} ${concluidas === 1 ? 'concluída' : 'concluídas'} ${_pzQuando(mes)}</span>` : ''].filter(Boolean).join('; ')}</span></div>`);
+        }
+
+        // Tempo de permanência, em horas corridas: '45 min', '1h40'
+        function _pzEstada(ms) { const m = Math.round(ms / 60000), h = Math.floor(m / 60); return h ? `${h}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}` : `${m} min`; }
+        // O movimento de uma lista de entradas: os dias da semana, a média por dia, o horário de pico e a permanência
+        function _pzMovimento(entradas) {
+            const lista = entradas.filter(x => x.dia), porDia = {}, porHora = {}, tempos = lista.filter(x => x.tempo);
+            if (!lista.length) return { semana: '', porDia: '', pico: '', tempo: '' };
+            lista.forEach(x => { porDia[x.dia] = (porDia[x.dia] || 0) + 1; if (x.hora) porHora[x.hora] = (porHora[x.hora] || 0) + 1; });
+            const dias = Object.keys(porDia), pico = Object.keys(porHora).sort((a, b) => porHora[b] - porHora[a] || a - b)[0];
+            // Média, e não total, porque um mês pode ter cinco terças e quatro segundas. Fim de semana só entra se teve movimento
+            const semana = _PZ_SEMANA.map((nome, i) => { const d = dias.filter(k => new Date(k + 'T12:00:00').getDay() === i); return { nome, i, tem: d.length, media: d.length ? d.reduce((s, k) => s + porDia[k], 0) / d.length : 0 }; }).filter(s => s.tem || (s.i > 0 && s.i < 6));
+            const maior = Math.max(...semana.map(s => s.media));
+            return {
+                semana: `<h4 class="pz-sub">Média por dia da semana</h4>
+                    <ul class="pz-barras">${semana.map(s => `<li${s.media === maior ? ' class="maior"' : ''}><span>${s.nome}</span><i aria-hidden="true"><i style="width:${(s.media * 100 / maior).toFixed(1)}%"></i></i><b>${_pnNum(Math.round(s.media))}</b></li>`).join('')}</ul>`,
+                porDia: _pnNum(Math.round(lista.length / dias.length)),
+                pico: pico ? `${Number(pico)}h às ${Number(pico) + 1}h` : '',
+                tempo: tempos.length ? _pzEstada(tempos.reduce((s, x) => s + x.tempo, 0) / tempos.length) : ''
+            };
+        }
+        function _pzPares(pares) { return `<dl class="pz-pares">${pares.filter(p => p[1]).map(([nome, valor]) => `<div><dt>${nome}</dt><dd>${valor}</dd></div>`).join('')}</dl>`; }
+        // Aba ainda sem registro: diz o que vai aparecer ali e leva direto ao cadastro ou à importação
+        function _pzConvite(aba, titulo, texto, novo) {
+            const importa = currentUserData.isAdmin === true, botoes = [pode(aba, 'editar') && ['novo', novo, `'${aba}'`], importa && ['importar', 'Importar planilha', `'${aba}', true`]].filter(Boolean);
+            return `<div class="pz-vazio convite"><div><b>${titulo}${_valor('dash-filtro-unidade') ? ' nesta unidade' : ''}</b><p>${texto}${importa ? ' ou quando você importar uma planilha' : ''}.</p></div>
+                ${botoes.length ? `<div class="pz-botoes">${botoes.map(([id, nome, args]) => `<button type="button" class="btn-sec" data-foco="${id}-${aba}" onclick="painelRegistrar(${args})">${nome}</button>`).join('')}</div>` : ''}</div>`;
+        }
+
+        function _pzAcesso(D, mes) {
+            const blocos = [];
+            if (D.ve.visitantes) {
+                const m = _pzMovimento(D.visitas.filter(x => !mes || x.mes === mes));
+                blocos.push(_pzTopo('Acesso de visitantes', 'Ver Recepção', 'visitantes') + (!D.visitas.length
+                    ? _pzConvite('visitantes', 'Nenhuma entrada registrada', 'Os dias e horários de maior movimento aparecem aqui quando a Recepção registrar as entradas', 'Novo visitante')
+                    : (m.semana || `<p class="pz-vazio">Nenhuma entrada ${_pzQuando(mes)}.</p>`) + _pzPares([
+                        ['Por dia, em média', m.porDia], ['Horário de pico', m.pico], ['Tempo médio de visita', m.tempo],
+                        ['No prédio agora', _pnNum(D.visitas.filter(x => x.v.status === 'Ativo' && x.dia === D.hoje).length)]])));
+            }
+            if (D.ve.crachas) {
+                const lista = D.pedidos.filter(x => !mes || x.mes === mes);
+                const situacoes = [['Entregue', 'Entregues'], ['Confeccionado', 'Prontos, a entregar'], ['Solicitado', 'A confeccionar']].map(([st, nome]) => ({ nome, n: lista.filter(x => x.c.status === st).length }));
+                blocos.push(_pzTopo('Crachás', 'Ver crachás', 'crachas') + (!lista.length ? `<p class="pz-vazio">Nenhum pedido de crachá ${_pzQuando(mes)}.</p>`
+                    : `<p class="pn-desc">${_pnNum(lista.length)} ${lista.length === 1 ? 'pedido' : 'pedidos'} ${_pzQuando(mes)}</p>
+                    <ul class="pz-barras pilulas">${situacoes.map(s => `<li><span>${s.nome}</span><i aria-hidden="true"><i style="width:${(s.n * 100 / lista.length).toFixed(1)}%"></i></i><b>${_pnNum(s.n)}</b></li>`).join('')}</ul>`));
+            }
+            document.getElementById('pz-acesso').innerHTML = blocos.map(b => `<div>${b}</div>`).join('');
+        }
+
+        // Faixa da largura toda: de quem são os veículos, os dias de maior movimento e o dia a dia
+        function _pzGaragem(D, mes) {
+            const lista = D.carros.filter(x => !mes || x.mes === mes), n = lista.length, m = _pzMovimento(lista);
+            // Veículo pode passar a noite: conta todos os que ainda não saíram, como a aba Garagem
+            const agora = ['Estacionados agora', _pnNum(D.carros.filter(x => x.v.status === 'Aberto').length)];
+            const servidores = lista.filter(x => x.v.tipo === 'servidor').length;
+            const grupos = [{ cor: 'pz-cor1', nome: 'Servidores', p: servidores }, { cor: 'pz-cor2', nome: 'Visitantes', p: n - servidores }].filter(g => g.p);
+            document.getElementById('pz-garagem').innerHTML = _pzTopo('Acesso à garagem', 'Ver Garagem', 'veiculos') + (!D.carros.length
+                ? _pzConvite('veiculos', 'Nenhum veículo registrado', 'Os acessos de servidores e visitantes e os horários de maior movimento aparecem aqui quando a Garagem registrar as entradas', 'Nova entrada')
+                : !n ? `<p class="pz-vazio">Nenhum veículo ${_pzQuando(mes)}.</p>${_pzPares([agora])}`
+                : `<div class="pz-partes">
+                    <div><h4 class="pz-sub">${_pnNum(n)} ${n === 1 ? 'veículo' : 'veículos'} ${_pzQuando(mes)}</h4>${_pzPilha(grupos)}
+                        <ul class="pz-esp">${grupos.map(g => `<li><h4><i class="${g.cor}" aria-hidden="true"></i>${g.nome}</h4><p><b>${_pnNum(g.p)}</b> ${g.p === 1 ? 'veículo' : 'veículos'}</p></li>`).join('')}</ul></div>
+                    <div>${m.semana}</div>
+                    <div>${_pzPares([['Por dia, em média', m.porDia], ['Horário de pico', m.pico], ['Permanência média', m.tempo], agora])}</div>
+                </div>`);
+        }
+
+        // ════════════════════════════════════════════════════════════════
         // AGORA — cada demanda em aberto é um ponto. À esquerda da linha, quanto
         // do prazo já foi usado; à direita, há quantos dias úteis ele venceu
         // (escala de raiz quadrada: abre espaço para os atrasos recentes sem
@@ -147,7 +515,6 @@
         const _PZ_MARCOS = [[5, '1 semana'], [22, '1 mês'], [65, '3 meses'], [130, '6 meses'], [260, '1 ano'], [520, '2 anos']];
         let _pzItens = [];          // demandas em aberto já posicionadas
         let _pzLargura = 0;         // largura do último desenho
-        let _pzAbertura = false;    // a animação de abertura roda uma vez por acesso
         let _pzNaDica = null;       // demanda com a dica aberta
 
         // Quem vê uma área só compara por prioridade; quem vê várias, por serviço
@@ -268,7 +635,7 @@
 
             const pontos = _pzItens.slice().sort((a, b) => a.y - b.y || a.x - b.x).map(i => {
                 const nome = `${i.d.titulo || 'Sem descrição'}, ${i.serv.nome}, ${_pzFrase(i)}. Abrir a demanda.`;
-                return `<g class="pz-m ${i.estado}" data-id="${Number(i.d.id)}" transform="translate(${i.x.toFixed(1)} ${i.y.toFixed(1)})" role="button" tabindex="-1" aria-label="${esc(nome)}"><circle class="pz-foco" r="${r + 4}"/><g class="pz-anda"><circle class="pz-ponto" r="${i.estado === 'perto' ? r - 1 : r}"/></g></g>`;
+                return `<g class="pz-m ${i.estado}" data-id="${Number(i.d.id)}" transform="translate(${i.x.toFixed(1)} ${i.y.toFixed(1)})" role="button" tabindex="-1" aria-label="${esc(nome)}"><circle class="pz-foco" r="${r + 4}"/><circle class="pz-ponto" r="${i.estado === 'perto' ? r - 1 : r}"/></g>`;
             }).join('');
 
             // O maior atraso leva o número escrito junto, onde couber sem encostar em outro ponto
@@ -298,26 +665,6 @@
             const primeira = (foco && el.querySelector(`.pz-m[data-id="${foco}"]`)) || el.querySelector('.pz-m');
             if (primeira) { primeira.setAttribute('tabindex', '0'); if (foco) primeira.focus(); }
             _pzCaber();
-            _pzAbrir(el, x0 + r, xP, r);
-        }
-
-        // Abertura: os pontos saem da data de abertura, andam até onde estão hoje e acendem ao cruzar o prazo
-        function _pzAbrir(el, inicio, xP, r) {
-            if (_pzAbertura || !_dadosCarregados) return;
-            _pzAbertura = true;
-            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate) return;
-            const cor = getComputedStyle(el), neutro = cor.getPropertyValue('--pz-neutro').trim(), quente = cor.getPropertyValue('--pz-brasa').trim();
-            const maior = Math.max(1, ..._pzItens.map(i => i.x - inicio));
-            _pzItens.forEach(i => {
-                const g = el.querySelector(`.pz-m[data-id="${Number(i.d.id)}"]`), dist = i.x - inicio;
-                if (!g || dist <= 0) return;
-                const tempo = { duration: 700 + 1100 * (dist / maior), delay: 420, easing: 'cubic-bezier(.22,.7,.2,1)', fill: 'backwards' };
-                g.querySelector('.pz-anda').animate([{ transform: `translateX(${-dist}px)` }, { transform: 'none' }], tempo);
-                if (!i.passou) return;
-                const c = Math.min(0.97, (xP - inicio + r) / dist);
-                g.querySelector('.pz-ponto').animate([{ fill: neutro, offset: 0 }, { fill: neutro, offset: c * 0.96 }, { fill: quente, offset: Math.min(0.99, c + 0.02) }, { fill: getComputedStyle(g.querySelector('.pz-ponto')).fill, offset: 1 }], tempo);
-            });
-            el.querySelectorAll('.pz-extremo, .pz-halos').forEach(e => e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 1900, fill: 'backwards' }));
         }
 
         // ── Dica (pontos e meses): texto sempre por textContent, posição presa ao quadro ──
@@ -404,88 +751,6 @@
             for (const b of itens.slice(5)) { b.hidden = false; if (b.getBoundingClientRect().bottom > limite) { b.hidden = true; break; } }
         }
 
-        // ════════════════════════════════════════════════════════════════
-        // DESEMPENHO — números do período escolhido, mês a mês e por serviço
-        // ════════════════════════════════════════════════════════════════
-        function _pzNumeros(medidas, mes) {
-            const el = document.getElementById('pz-numeros'); if (!el) return;
-            const hoje = _pnHoje(), atual = _pnChaveMes(hoje);
-            const r = _pnResumir(mes ? medidas.filter(m => m.mes === mes) : medidas);
-            const concluidas = mes ? medidas.filter(m => m.mesFim === mes).length : r.total - r.abertas;
-            const antes = mes ? _pnMesAnterior(mes) : '', nomeAntes = antes ? _pnNomeMes(antes, false).toLowerCase() : '';
-            const doAnterior = antes ? medidas.filter(m => m.mes === antes) : [];
-            let entraramSub = '', concluidasSub, slaSub = r.medidas ? `medido em ${_pnNum(r.medidas)} ${r.medidas === 1 ? 'concluída' : 'concluídas'}` : 'nenhuma concluída para medir';
-            if (!mes) {
-                const primeiro = medidas.reduce((a, m) => /^\d{4}-\d{2}$/.test(m.mes) && (!a || m.mes < a) ? m.mes : a, '');
-                entraramSub = primeiro ? 'desde ' + _pnNomeMes(primeiro).toLowerCase() : '';
-                concluidasSub = r.abertas ? `${_pnNum(r.abertas)} ainda em aberto` : 'nenhuma em aberto';
-            } else {
-                if (doAnterior.length) {
-                    // Mês em andamento: compara com o mesmo pedaço do mês anterior
-                    const dia = String(hoje.getDate()).padStart(2, '0');
-                    entraramSub = mes === atual ? `${_pnNum(doAnterior.filter(m => m.d.data.slice(8, 10) <= dia).length)} em ${nomeAntes}, até o dia ${hoje.getDate()}` : `${_pnNum(doAnterior.length)} em ${nomeAntes}`;
-                    const s = _pnResumir(doAnterior).sla;
-                    if (s != null && r.medidas) slaSub += `; ${nomeAntes} teve ${s}%`;
-                }
-                const dif = concluidas - r.total;
-                concluidasSub = dif === 0 ? 'o mesmo que entrou' : `${_pnNum(Math.abs(dif))} a ${dif > 0 ? 'mais' : 'menos'} do que entraram`;
-            }
-            const [tm, tmU] = _pnDuracao(r.media), [md, mdU] = _pnDuracao(r.mediana);
-            const cel = (rot, val, un, sub) => `<div><span class="pz-n-rot">${rot}</span><span class="pz-n-val">${val}${un ? `<small>${un}</small>` : ''}</span><span class="pz-n-sub">${sub}</span></div>`;
-            el.innerHTML = cel('Entraram', _pnNum(r.total), '', entraramSub)
-                + cel('Concluídas', _pnNum(concluidas), '', concluidasSub)
-                + cel('SLA cumprido', r.sla == null ? '—' : r.sla + '%', '', slaSub)
-                + cel('Tempo médio', tm, tmU, r.medidas ? `metade sai em até ${md} ${mdU}` : 'da abertura à conclusão');
-        }
-
-        let _pzDadosMeses = [];
-        function _pzMeses(medidas, mes) {
-            const el = document.getElementById('pz-meses'); if (!el) return;
-            const hoje = _pnHoje(), atual = _pnChaveMes(hoje);
-            const porMes = {}; medidas.forEach(m => { (porMes[m.mes] = porMes[m.mes] || []).push(m); });
-            // Últimos 12 meses, sem os que vêm antes do primeiro registro
-            let meses = []; for (let i = 11; i >= 0; i--) meses.push(_pnChaveMes(new Date(hoje.getFullYear(), hoje.getMonth() - i, 1)));
-            const ini = meses.findIndex(k => porMes[k]); meses = ini < 0 ? [] : meses.slice(ini);
-            if (!meses.length) { el.innerHTML = ''; return; }
-            const dados = _pzDadosMeses = meses.map(k => Object.assign({ k }, _pnResumir(porMes[k] || [])));
-            const max = Math.max(1, ...dados.map(x => x.total));
-            const colunas = dados.map(x => {
-                const curto = _PN_MESES[parseInt(x.k.slice(5), 10) - 1].slice(0, 3);
-                const desc = `${_pnNomeMes(x.k)}: ${_pnNum(x.total)} ${x.total === 1 ? 'entrou' : 'entraram'}, ${_pnNum(x.passaram)} ${x.passaram === 1 ? 'passou' : 'passaram'} do prazo${x.sla == null ? '' : `, SLA cumprido de ${x.sla}%`}`;
-                return `<button type="button" class="pz-mes${x.k === mes ? ' escolhido' : ''}" data-mes="${x.k}" aria-pressed="${x.k === mes}" aria-label="${desc}">
-                    <span class="pz-mes-area"><span class="pz-mes-n">${_pnNum(x.total)}</span><span class="pz-mes-col" style="--p:${(x.total / max).toFixed(4)}">${x.passaram ? `<i style="height:${(x.passaram * 100 / x.total).toFixed(2)}%"></i>` : ''}</span></span>
-                    <span class="pz-mes-rot">${curto}</span><span class="pz-mes-sla">${x.sla == null ? '—' : x.sla + '<i>%</i>'}</span>
-                </button>`;
-            }).join('');
-            el.innerHTML = `
-                <div class="pz-sub-topo"><h4>Entradas por mês</h4><ul class="pz-legenda"><li><i class="pz-chave barra" aria-hidden="true"></i>no prazo</li><li><i class="pz-chave barra atrasada" aria-hidden="true"></i>passaram do prazo</li></ul></div>
-                <div class="pz-meses${mes && meses.includes(mes) ? ' tem-escolha' : ''}" style="--n:${meses.length}">${colunas}</div>
-                <p class="pn-nota">Embaixo de cada mês, o percentual de SLA cumprido das demandas abertas nele. ${_pnNomeMes(atual, false)} conta até o dia ${hoje.getDate()}.</p>`;
-        }
-
-        function _pzServicos(medidas, mes) {
-            const el = document.getElementById('pz-servicos'); if (!el) return;
-            const umaArea = _pzUmaArea(), grupos = {};
-            medidas.forEach(m => {
-                if (mes && m.mes !== mes) return;
-                const nome = umaArea ? m.d.prioridade || 'Sem prioridade' : _PN_SERVICOS[(m.d.contratada || '').trim().toUpperCase()] || 'Outros';
-                (grupos[nome] = grupos[nome] || []).push(m);
-            });
-            // Oito nomes no máximo: os menores entram em Outros
-            Object.keys(grupos).filter(n => n !== 'Outros').sort((a, b) => grupos[b].length - grupos[a].length).slice(8).forEach(n => {
-                grupos.Outros = (grupos.Outros || []).concat(grupos[n]); delete grupos[n];
-            });
-            const linhas = Object.entries(grupos).map(([nome, l]) => Object.assign({ nome }, _pnResumir(l)))
-                .sort((a, b) => umaArea ? (_PESO_PRIORIDADE[a.nome] ?? 3) - (_PESO_PRIORIDADE[b.nome] ?? 3) : (a.nome === 'Outros') - (b.nome === 'Outros') || b.total - a.total);
-            // Com uma linha só, a tabela repetiria os números de cima
-            el.hidden = linhas.length < 2;
-            el.innerHTML = linhas.length < 2 ? '' : `
-                <div class="pz-sub-topo"><h4>${umaArea ? 'Por prioridade' : 'Por serviço'}</h4></div>
-                <table class="pz-tab"><thead><tr><th scope="col">${umaArea ? 'Prioridade' : 'Serviço'}</th><th scope="col" class="pz-so-largo">Entraram</th><th scope="col">Tempo médio</th><td class="pz-tab-barra"></td><th scope="col">SLA</th></tr></thead>
-                <tbody>${linhas.map(x => `<tr><th scope="row">${esc(x.nome)}</th><td class="pz-so-largo">${_pnNum(x.total)}</td><td>${formatarDuracao(x.media)}</td>
-                    <td class="pz-tab-barra">${x.sla == null ? '' : `<span aria-hidden="true">${x.sla ? `<i style="width:${x.sla}%"></i>` : ''}${x.sla < 100 ? `<i class="fora" style="width:${100 - x.sla}%"></i>` : ''}</span>`}</td><td class="pz-tab-sla">${x.sla == null ? '—' : x.sla + '%'}</td></tr>`).join('')}</tbody></table>`;
-        }
-
         // Contadores de demandas em aberto no menu lateral
         window._atualizarContadoresMenu = function() {
             if (typeof demandas === 'undefined' || !currentUserData) return;
@@ -505,43 +770,68 @@
             pinta('limpeza', porCat.LIMPEZA || 0);
         };
 
+        // Redesenhar troca os botões dos cartões: devolve o foco a quem estava com ele
+        function _pzMantendoFoco(desenhar) {
+            const a = document.activeElement, chave = a && a.closest('#pz-quadro') ? a.dataset.foco : '';
+            desenhar();
+            if (chave) document.querySelector(`#pz-quadro [data-foco="${chave}"]`)?.focus({ preventScroll: true });
+        }
+
         async function renderizarDashboard() {
             atualizarTodosKPIs();
             const quadro = document.getElementById('pz-quadro'); if (!quadro) return;
             aplicarEscopoDashboardUI();
-            const uniSel = (document.getElementById('dash-filtro-unidade') || {}).value || '';
-            const lista = (demandasEscopoDash() || []).filter(d => !uniSel || unidadeDe(d) === uniSel);
-            const mes = _pnPreencherMeses(lista);
+            const D = _pzDados = _pzColher(), mes = _pnPreencherMeses(D.primeiro), cats = dashCategoriasPermitidas();
             const btnNova = document.getElementById('pn-btn-nova');
             if (btnNova) btnNova.style.display = _pnAbaNovaDemanda() ? '' : 'none';
             const sub = document.getElementById('pn-subtitulo');
             if (sub) {
-                const cats = dashCategoriasPermitidas();
-                sub.textContent = cats === null ? (uniSel ? 'Unidade ' + uniSel : 'Sede e demais unidades')
-                    : 'Somente ' + (cats.length ? cats.map(c => (_PN_CATS.find(x => x.cat === c) || {}).nome).join(', ').toLowerCase() : 'as áreas liberadas para você') + (uniSel ? `, unidade ${uniSel}` : '');
+                sub.textContent = cats === null ? (D.unidade ? 'Unidade ' + D.unidade : 'Sede e demais unidades')
+                    : 'Somente ' + (cats.length ? cats.map(c => (_PN_CATS.find(x => x.cat === c) || {}).nome).join(', ').toLowerCase() : 'as áreas liberadas para você') + (D.unidade ? `, unidade ${D.unidade}` : '');
             }
-            // Sem dados na mão o Painel diz isso, em vez de mostrar "0 em aberto" como se fosse verdade
-            const aviso = document.getElementById('pz-aviso'), temDados = _dadosCarregados && lista.length > 0;
-            aviso.hidden = temDados;
-            aviso.textContent = temDados ? '' : !_dadosCarregados ? 'Carregando as demandas...'
-                : uniSel ? `Nenhuma demanda registrada na unidade ${uniSel}.`
-                : dashCategoriasPermitidas() !== null ? 'Nenhuma demanda nas áreas liberadas para você.'
-                : 'Nenhuma demanda para mostrar. Se você esperava ver dados aqui, atualize a página.';
-            document.getElementById('pz-agora').hidden = document.getElementById('pz-periodo').hidden = !temDados;
-            if (!temDados) return;
-            const medidas = lista.map(_pnMedir), abertas = medidas.filter(m => m.aberta);
-            _pzResumo(abertas, medidas);
-            _pzGrafico(abertas);
-            _pzFila(abertas);
-            _pzNumeros(medidas, mes);
-            _pzMeses(medidas, mes);
-            _pzServicos(medidas, mes);
-            // Só no papel, onde os filtros não aparecem
-            document.getElementById('pz-periodo-papel').textContent = mes ? _pnNomeMes(mes) : 'Todo o período';
-            document.getElementById('pz-papel-data').textContent = 'Situação em ' + new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
             // O PDF sai com o mesmo período escolhido aqui
             const pdfMes = document.getElementById('pn-pdf-mes');
             if (pdfMes) { pdfMes.hidden = !mes; pdfMes.textContent = mes ? 'de ' + _pnNomeMes(mes, false).toLowerCase() : ''; }
+
+            // Sem dados na mão o Painel diz isso, em vez de mostrar zeros como se fossem verdade
+            const aviso = document.getElementById('pz-aviso'), temDados = _dadosCarregados && [D.medidas, D.visitas, D.carros, D.evs, D.marcados, D.pedidos].some(l => l.length);
+            [...quadro.children].forEach(c => { c.hidden = c === aviso ? temDados : !temDados; });
+            aviso.textContent = temDados ? '' : !_dadosCarregados ? 'Carregando os dados...'
+                : D.unidade ? `Nenhum registro na unidade ${D.unidade}.`
+                : cats !== null ? 'Nenhum registro nas áreas liberadas para você.'
+                : 'Nenhum registro para mostrar. Se você esperava ver dados aqui, atualize a página.';
+            if (!temDados) return;
+
+            _pzMantendoFoco(() => {
+                _pzAlto();
+                // O primeiro cartão fica ao lado do gráfico e os outros dividem a linha de baixo
+                const grafico = document.getElementById('pz-tendencia');
+                const cartoes = [['pz-espacos', D.ve.eventos, _pzEspacos], ['pz-eventos', D.ve.eventos, _pzEventos], ['pz-sla', D.ve.demandas, _pzSla], ['pz-acesso', D.ve.visitantes || D.ve.crachas, _pzAcesso]]
+                    .filter(([id, ve]) => { document.getElementById(id).hidden = !ve; return ve; });
+                const aoLado = grafico.hidden || !cartoes.length ? 0 : 1, embaixo = cartoes.length - aoLado;
+                grafico.style.setProperty('--c', aoLado ? 7 : 12);
+                cartoes.forEach(([id, , desenhar], i) => {
+                    const el = document.getElementById(id);
+                    el.style.setProperty('--c', i < aoLado ? 5 : 12 / embaixo);
+                    el.style.setProperty('--m', i === cartoes.length - 1 && cartoes.length % 2 ? 12 : 6);   // tela média: dois por linha
+                    desenhar(D, mes);
+                });
+                document.getElementById('pz-garagem').hidden = !D.ve.veiculos;
+                if (D.ve.veiculos) _pzGaragem(D, mes);
+            });
+            const abertas = D.medidas.filter(m => m.aberta);
+            document.getElementById('pz-agora').hidden = !D.medidas.length;
+            if (D.medidas.length) { _pzResumo(abertas, D.medidas); _pzGrafico(abertas); _pzFila(abertas); }
+
+            const fontes = [[D.ve.visitantes, 'Recepção'], [D.ve.veiculos, 'Garagem'], [D.ve.eventos, 'Eventos'], [D.ve.crachas, 'Crachás'], [D.ve.demandas, 'Demandas']].filter(([ve]) => ve).map(([, nome]) => nome);
+            const prazo = p => _uteis(SLA_METAS[p]);
+            document.getElementById('pz-rodape').textContent = [
+                `Calculado com os registros de ${new Intl.ListFormat('pt-BR').format(fontes)}.`,
+                D.ve.demandas ? `Prazos do SLA: ${prazo('Alta')} na prioridade alta, ${prazo('Média')} na média e ${prazo('Baixa')} na baixa.` : '',
+                D.unidade && D.unidade !== 'Sede' && (pode('eventos', 'ver') || pode('crachas', 'ver')) ? 'Eventos e crachás são da Sede e não entram nesta unidade.' : ''
+            ].filter(Boolean).join(' ');
+            // Só no papel, onde os filtros não aparecem
+            document.getElementById('pz-papel-data').textContent = (mes ? _pnNomeMes(mes) : 'Todo o período') + '. Situação em ' + new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
         }
 
         // ── Ações do Painel ──
@@ -567,6 +857,22 @@
             if (window.matchMedia('(max-width: 900px)').matches && window.abrirDetalheDemanda) { abrirDetalheDemanda(d.id, aba === 'demandas' ? undefined : aba); return; }
             switchTab(aba);
             editarDemanda(d.id, aba === 'demandas' ? undefined : aba);
+        };
+
+        // Abre a aba do assunto no mês escolhido aqui e sem outros filtros: a conta de lá bate com a daqui
+        // (menos com uma unidade escolhida, porque nessas abas não há filtro de unidade)
+        window.painelVerAba = function(aba) {
+            const sufixo = { visitantes: 'vis', veiculos: 'frota', eventos: 'evento', crachas: 'cracha' }[aba];
+            ['busca', 'mes', 'dia', 'status'].forEach(k => {
+                const el = document.getElementById(`filtro-${k}-${sufixo}`);
+                if (el) el.value = k === 'mes' ? _valor('dash-filtro-mes') : '';
+            });
+            switchTab(aba);
+        };
+        // Do aviso de nenhum registro: abre a Recepção ou a Garagem já no cadastro ou na importação
+        window.painelRegistrar = function(aba, importar) {
+            switchTab(aba);
+            setTimeout(() => importar ? abrirImportGenerico(aba === 'veiculos' ? 'frota' : aba) : novoRegistro(aba), 0);
         };
 
         // ── Interação do quadro: ligada uma vez, o miolo é que se redesenha ──
@@ -624,30 +930,36 @@
             fila.addEventListener('pointerover', marcar); fila.addEventListener('focusin', marcar);
             fila.addEventListener('pointerleave', _pzEsconderDica); fila.addEventListener('focusout', _pzEsconderDica);
 
+            // Os números do alto escolhem o que o gráfico mostra
+            document.getElementById('pz-numeros').addEventListener('click', (e) => {
+                const b = e.target.closest('[data-num]'); if (!b) return;
+                _pzEscolha = b.dataset.num; _pzVista = 'grafico';
+                _pzMantendoFoco(_pzAlto);
+            });
+
             // Clicar num mês escolhe o período; clicar de novo volta para todo o período
-            const meses = document.getElementById('pz-meses');
-            meses.addEventListener('click', (e) => {
-                const b = e.target.closest('.pz-mes'), sel = document.getElementById('dash-filtro-mes'); if (!b || !sel) return;
-                const mes = b.dataset.mes;
-                sel.value = sel.value === mes ? '' : mes; sel.dataset.escolhido = '1';
+            const tendencia = document.getElementById('pz-tendencia');
+            tendencia.addEventListener('click', (e) => {
+                const vista = e.target.closest('[data-vista]'), b = e.target.closest('.pz-banda'), sel = document.getElementById('dash-filtro-mes');
+                if (vista) { _pzVista = vista.dataset.vista; _pzMantendoFoco(_pzAlto); return; }
+                if (!b || !sel) return;
+                sel.value = sel.value === b.dataset.mes ? '' : b.dataset.mes; sel.dataset.escolhido = '1';
                 renderizarDashboard();
-                document.querySelector(`.pz-mes[data-mes="${mes}"]`)?.focus();
-                _pzEsconderDica();
             });
 
             const dicaMes = (e) => {
-                const b = e.target.closest('.pz-mes'); _pzEsconderDica();
-                const x = b && _pzDadosMeses.find(m => m.k === b.dataset.mes);
-                // O mês escolhido já está nos números de cima, e a dica os cobriria
-                if (!x || e.pointerType === 'touch' || b.classList.contains('escolhido')) return;
-                const [t, u] = _pnDuracao(x.media), q = b.getBoundingClientRect(), p = meses.getBoundingClientRect(), n = b.querySelector('.pz-mes-n').getBoundingClientRect();
-                _pzDica(meses, [['pz-dica-tit', _pnNomeMes(x.k)],
-                    ['', `${_pnNum(x.total)} ${x.total === 1 ? 'entrou' : 'entraram'}${x.abertas ? `, ${_pnNum(x.abertas)} ainda em aberto` : ''}`],
-                    [x.passaram ? 'pz-dica-prazo atrasada' : '', x.passaram ? `${_pnNum(x.passaram)} ${x.passaram === 1 ? 'passou' : 'passaram'} do prazo` : 'Nenhuma passou do prazo'],
-                    ['', x.sla == null ? '' : `SLA cumprido em ${x.sla}% das concluídas`], ['', x.media == null ? '' : `Tempo médio de ${t} ${u}`]], q.left - p.left + q.width / 2, n.top - p.top, 8);
+                const b = e.target.closest('.pz-banda'); _pzEsconderDica();
+                // No toque e depois do clique a chamada do gráfico já mostra o mês; a dica a cobriria
+                if (!b || e.pointerType === 'touch' || (e.type === 'focusin' && !b.matches(':focus-visible'))) return;
+                const D = _pzDados, k = b.dataset.mes, plot = b.parentElement.parentElement, ponto = b.querySelector('i');
+                const outros = _PZ_NUMEROS.filter(n => n !== _pzNoGrafico && D.ve[n.modulo] && D.valor(n.id, k) != null).map(n => _pzComUnidade(n, D.valor(n.id, k)));
+                _pzDica(plot, [
+                    ['pz-dica-tit', ponto ? _pzComUnidade(_pzNoGrafico, D.valor(_pzNoGrafico.id, k)) : 'Sem registro'],
+                    ['pz-dica-prazo', _pzMesEAte(k)], ['', outros.join(', ')]
+                ], b.offsetLeft + b.offsetWidth / 2, ponto ? ponto.offsetTop : plot.clientHeight / 2, 16);
             };
-            meses.addEventListener('pointerover', dicaMes); meses.addEventListener('focusin', dicaMes);
-            meses.addEventListener('pointerleave', _pzEsconderDica); meses.addEventListener('focusout', _pzEsconderDica);
+            tendencia.addEventListener('pointerover', dicaMes); tendencia.addEventListener('focusin', dicaMes);
+            tendencia.addEventListener('pointerleave', _pzEsconderDica); tendencia.addEventListener('focusout', _pzEsconderDica);
 
             // "Atrasada" depende do relógio: com o Painel à vista, refaz as contas a cada 5 minutos e ao voltar
             // para a janela, sem atrapalhar quem está lendo uma dica ou navegando pelo teclado
