@@ -317,7 +317,8 @@
         #tab-ocorrencias.active i { color: #f87171; }
 
         /* ======== MAIN ======== */
-        main { grid-area: main; overflow-y: auto; padding: 2rem 2.25rem; height: 100%; }
+        /* position: segura aqui os textos .sr-only; soltos, eles esticavam a página e abriam um vazio embaixo do app */
+        main { grid-area: main; position: relative; overflow-y: auto; padding: 2rem 2.25rem; height: 100%; }
         .section { max-width: 1380px; margin: 0 auto; display: none; }
         .section.active { display: block; animation: fadeInUp 0.35s ease; }
 

@@ -148,6 +148,7 @@
             { id: 'demandas',      nome: 'Demandas',      un: 'demandas',      modulo: 'demandas' },
             { id: 'sla',           nome: 'SLA cumprido',  un: '',              modulo: 'demandas' }
         ];
+        const _pzNumero = id => _PZ_NUMEROS.find(n => n.id === id);
         const _PZ_ESPACOS = { teatro: 'Teatro', nobre: 'Salão Nobre', juntos: 'Teatro e Salão Nobre', outros: 'Outros espaços' };
         const _PZ_SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
         let _pzDados = null;        // o que foi lido no último desenho
@@ -227,14 +228,13 @@
                     return [_pnNum(doMes(D.visitas).length), mes ? compara('visitantes', D.visitas, quantos) : 'desde ' + _pnNomeMes(D.inicio.visitantes).toLowerCase()];
                 },
                 garagem() {
-                    const veiculos = v => `${_pnNum(v)} ${v === 1 ? 'veículo' : 'veículos'}`;
-                    return [_pnNum(doMes(D.carros).length), mes ? compara('garagem', D.carros, quantos, veiculos) : 'veículos desde ' + _pnNomeMes(D.inicio.garagem).toLowerCase()];
+                    const num = _pzNumero('garagem'), n = doMes(D.carros).length;
+                    return [_pnNum(n), mes ? compara('garagem', D.carros, quantos, v => _pzComUnidade(num, v)) : `${_pzUnidade(num, n)} desde ${_pnNomeMes(D.inicio.garagem).toLowerCase()}`];
                 },
                 eventos() {
-                    const l = doMes(D.evs), marcados = doMes(D.marcados).length;
-                    const fechados = D.evs.filter(x => x.mes < atual), n = new Set(fechados.map(x => x.mes)).size;
+                    const l = doMes(D.evs), marcados = doMes(D.marcados).length, media = _pzMediaMensal(D, _pzNumero('eventos'), _pzJanela(D, ''));
                     return [_pnNum(l.length), marcados ? `mais ${_pnNum(marcados)} ${marcados === 1 ? 'marcado' : 'marcados'}`
-                        : mes ? compara('eventos', D.evs, quantos) : n ? `média de ${_pnNum(Math.round(fechados.length / n))} por mês` : ''];
+                        : mes ? compara('eventos', D.evs, quantos) : media ? `média de ${_pnNum(media)} por mês` : ''];
                 },
                 participantes() {
                     const l = doMes(D.evs), p = _pzPublico(l);
@@ -285,7 +285,13 @@
             return meses.filter(k => k >= D.primeiro);
         }
         function _pzValor(num, v) { return v == null ? '—' : num.id === 'sla' ? v + '%' : _pnNum(v); }
-        function _pzComUnidade(num, v) { return num.id === 'sla' ? (v == null ? 'SLA sem medição' : `SLA de ${v}%`) : `${_pnNum(v)} ${v === 1 ? num.un.slice(0, -1) : num.un}`; }
+        function _pzUnidade(num, v) { return v === 1 ? num.un.slice(0, -1) : num.un; }
+        function _pzComUnidade(num, v) { return num.id === 'sla' ? (v == null ? 'SLA sem medição' : `SLA de ${v}%`) : `${_pnNum(v)} ${_pzUnidade(num, v)}`; }
+        // Média por mês, a mesma no número do alto e no gráfico: só meses fechados, desde o primeiro registro
+        function _pzMediaMensal(D, num, meses) {
+            const atual = _pnChaveMes(_pnHoje()), v = meses.filter(k => k !== atual).map(k => D.valor(num.id, k)).filter(x => x != null);
+            return v.length ? Math.round(v.reduce((s, x) => s + x, 0) / v.length) : null;
+        }
 
         // 'Março de 2026'; o mês em andamento diz até onde conta
         function _pzMesEAte(k) { const h = _pnHoje(); return _pnNomeMes(k) + (k === _pnChaveMes(h) ? `, até o dia ${h.getDate()}` : ''); }
@@ -343,10 +349,9 @@
             }).join('');
 
             // Rodapé: a média dos meses fechados ou, com um mês escolhido, ele ao lado da média
-            const fechados = comDado.filter(p => p.k !== atual), ateHoje = `até o dia ${hoje.getDate()}`;
-            const media = sla ? _pnResumir(D.medidas.filter(m => m.mes >= meses[0] && m.mes <= meses[meses.length - 1])).sla
-                : fechados.length ? Math.round(fechados.reduce((s, p) => s + p.v, 0) / fechados.length) : null;
-            const doMes = mes ? D.valor(num.id, mes) : media == null ? comDado[comDado.length - 1].v : media, un = sla ? 'das concluídas no prazo' : num.un;
+            const ateHoje = `até o dia ${hoje.getDate()}`;
+            const media = sla ? _pnResumir(D.medidas.filter(m => m.mes >= meses[0] && m.mes <= meses[meses.length - 1])).sla : _pzMediaMensal(D, num, meses);
+            const doMes = mes ? D.valor(num.id, mes) : media == null ? comDado[comDado.length - 1].v : media, un = sla ? 'das concluídas no prazo' : _pzUnidade(num, doMes);
             const [texto, nota] = mes
                 ? [`${doMes == null ? 'sem registro' : un} em ${_pnNomeMes(mes, false).toLowerCase()}${mes === atual ? ', ' + ateHoje : ''}`, media == null ? '' : sla ? `${media}% em ${meses.length} meses` : `média mensal de ${_pnNum(media)}`]
                 : [media == null ? `${un} até agora` : sla ? `${un}, em ${meses.length} meses` : `${un} por mês, em média`, `${_pnNomeMes(atual, false)} conta ${ateHoje}`];
@@ -433,7 +438,7 @@
                 <tbody>${linhas.map(x => `<tr><th scope="row">${esc(x.nome)}</th><td>${_pnNum(x.total)}</td><td>${formatarDuracao(x.media)}</td><td>${x.sla == null ? '—' : x.sla + '%'}</td></tr>
                     <tr class="pz-medidor" aria-hidden="true"><td colspan="4"><span><i style="width:${x.sla || 0}%"></i></span></td></tr>`).join('')}</tbody></table>`;
             document.getElementById('pz-sla').innerHTML = _pzTopo('Atendimento das demandas') + (!lista.length ? `<p class="pz-vazio">Nenhuma demanda ${_pzQuando(mes)}.</p>` : `
-                <div class="pz-arco" role="img" aria-label="${r.sla == null ? 'Nenhuma demanda concluída para medir o SLA' : `SLA cumprido em ${r.sla}% das ${_pnNum(r.medidas)} demandas concluídas`}">
+                <div class="pz-arco" role="img" aria-label="${r.sla == null ? 'Nenhuma demanda concluída para medir o SLA' : `SLA cumprido em ${r.sla}% ${r.medidas === 1 ? 'da única demanda concluída' : `das ${_pnNum(r.medidas)} demandas concluídas`}`}">
                     <svg viewBox="0 0 200 110" aria-hidden="true"><path class="pz-arco-trilho" d="${arco}"/>${r.sla ? `<path class="pz-arco-valor" d="${arco}" pathLength="100" stroke-dasharray="${r.sla} 200"/>` : ''}<text x="100" y="97" text-anchor="middle">${r.sla == null ? '—' : r.sla + '%'}</text></svg>
                     <p>${r.sla == null ? 'nenhuma concluída para medir' : r.medidas === 1 ? 'da única concluída no prazo' : `das ${_pnNum(r.medidas)} concluídas saíram no prazo`}</p>
                 </div>${tabela}
