@@ -18,6 +18,7 @@ autorização. Aplique em ordem numérica; para reverter, rode o rollback de mes
 | 007 | `migrations/007_copia_diaria.sql` | Cópia diária dos registros, guardada por 30 dias em um esquema que o app não enxerga. | ✅ |
 | 008 | `migrations/008_arquivos_r2.sql` | Lista, permissões, limite e limpeza dos arquivos no Cloudflare R2. Ver `worker/LEIA-ME.md`. | ✅ |
 | 009 | `migrations/009_mais_fotos_na_demanda.sql` | Até 6 fotos por demanda (`foto_path` + `mais_fotos`). | ✅ |
+| 010 | `migrations/010_limpeza_em_2_horas.sql` | Arquivo sem registro pode ser limpo 2 horas depois do envio (eram 24). | ✅ |
 
 ## ⚠️ Sobre os rollbacks
 

@@ -222,15 +222,17 @@
             const f = box.querySelector('[data-fotos]');
             if (f) {
                 const paths = [], botao = box.closest('form').querySelector('[type="submit"]');
+                // Se a gravação falhar, tentar de novo não reenvia a foto. Passada 1 hora, reenvia:
+                // arquivo sem registro pode sair na limpeza 2 horas depois do envio (migração 010)
+                const falta = x => !x.path || x.enviada < Date.now() - 3600 * 1000;
                 if (botao) botao.disabled = true;   // evita gravar duas vezes enquanto as fotos sobem
                 const rotulo = botao && botao.innerText;
-                if (botao && (f._fotos || []).some(x => !x.path)) botao.innerText = 'Enviando fotos...';
+                if (botao && (f._fotos || []).some(falta)) botao.innerText = 'Enviando fotos...';
                 try {
                     await f._lendo;   // salvou logo depois de escolher
                     for (const x of f._fotos || []) {
-                        if (!x.path) {
-                            // Guarda o caminho: se a gravação falhar, tentar de novo não reenvia a foto
-                            try { x.path = await enviarArquivo('demandas', x.file); }
+                        if (falta(x)) {
+                            try { x.path = await enviarArquivo('demandas', x.file); x.enviada = Date.now(); }
                             catch (e) { avisos.push(`"${x.file.name}" não foi enviada: ` + (e.message || e)); continue; }
                         }
                         paths.push(x.path);

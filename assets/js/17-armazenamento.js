@@ -9,7 +9,7 @@
             const AREAS = { demandas: 'Demandas', ocorrencias: 'Ocorrências', visitantes: 'Visitantes', projetos: 'Projetos', contratos: 'Contratos' };
             const PRAZOS = [[30, '30 dias'], [90, '3 meses'], [180, '6 meses'], [365, '1 ano']];
             const LIMPEZAS = [
-                { alvo: 'sem_registro', nome: 'Arquivos sem registro', desc: 'Sobraram de registros excluídos ou de fotos trocadas.',
+                { alvo: 'sem_registro', nome: 'Arquivos sem registro', desc: 'Sobraram de registros excluídos ou de fotos trocadas. Enviados há mais de 2 horas.',
                   aviso: 'Se um registro excluído for recuperado pela cópia diária, ele volta sem o arquivo.' },
                 { alvo: 'visitantes', nome: 'Fotos de visitantes', desc: 'De quem já saiu há mais de', prazo: 30, aviso: 'Os visitantes continuam na lista, sem a foto.' },
                 { alvo: 'demandas', nome: 'Fotos de demandas concluídas', desc: 'Concluídas há mais de', prazo: 180, aviso: 'As demandas continuam na lista, sem a foto.' },
