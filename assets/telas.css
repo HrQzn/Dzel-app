@@ -623,6 +623,11 @@ html.detalhe-aberto, html.detalhe-aberto body { overflow: hidden; }
         background: var(--t-base); border-top: 1px solid var(--t-borda-1);
     }
     html.app-on main { padding-bottom: 96px !important; }
+    /* O menu fica entre o cabeçalho (59px) e esta barra. Antes passava por baixo dos dois e espremia os
+       itens até caber na tela: não havia o que rolar e os últimos ficavam escondidos atrás da barra. */
+    .nav-tabs { top: 59px; bottom: calc(66px + env(safe-area-inset-bottom)); overscroll-behavior: contain; }
+    .nav-tabs > * { flex-shrink: 0; }
+    .nav-tabs .sidebar-brand { display: none; }   /* o cabeçalho logo acima já traz o nome */
     html.detalhe-aberto .barra-inferior { display: none !important; }
     .barra-inferior button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 100%; border: 0; background: none; color: var(--t-texto-4); font: 600 0.7rem 'Plus Jakarta Sans', sans-serif; cursor: pointer; }
     .barra-inferior button i { font-size: 1.05rem; }
