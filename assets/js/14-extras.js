@@ -61,26 +61,39 @@
             }
         })();
 
-        // Android: com accept só de imagem, o Chrome abre o seletor de fotos do sistema, que informa
-        // tamanho errado de algumas fotos, e a leitura delas falha. Aceitar também PDF faz abrir o
-        // seletor comum; quem não for imagem é recusado depois da escolha.
+        // Android: com accept só de imagem, o Chrome abre o seletor de fotos do sistema, que não tem a
+        // câmera. Aceitar também PDF faz abrir o seletor comum, com Câmera e Arquivos; o que não for
+        // imagem é recusado depois da escolha.
         if (/Android/i.test(navigator.userAgent)) document.querySelectorAll('input[type="file"][accept="image/*"]').forEach(i => { i.accept = 'image/*,application/pdf'; });
         window.ehImagem = (file) => file.type ? file.type.startsWith('image/') : /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name);
         const FOTO_NAO_LIDA = 'o celular não liberou esta foto. Escolha-a pelo app Arquivos ou envie um print dela.';
+        const FOTO_CORTADA = 'esta foto chegou incompleta do celular. Envie um print dela.';
 
         function _exBox(chave) { return document.querySelector(`.ex-grade[data-chave="${chave}"]`); }
 
         // ── Arquivos ──
         async function _exComprimir(file) {
             if (!/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type) && !/\.(heic|heif)$/i.test(file.name)) return file;
-            try {
-                const bmp = await createImageBitmap(file);
-                const r = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
-                const c = document.createElement('canvas'); c.width = Math.round(bmp.width * r); c.height = Math.round(bmp.height * r);
-                c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-                const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.82));
-                return blob ? new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file;
-            } catch (e) { return file; }
+            const desenhar = (img, w, h) => {
+                const r = Math.min(1, 1600 / Math.max(w, h));
+                const c = document.createElement('canvas'); c.width = Math.round(w * r); c.height = Math.round(h * r);
+                c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                return c;
+            };
+            let c;
+            try { const bmp = await createImageBitmap(file); c = desenhar(bmp, bmp.width, bmp.height); }
+            catch (e) {
+                // createImageBitmap recusa foto cortada; o <img> desenha o que veio e deixa o resto transparente
+                const img = new Image(), url = URL.createObjectURL(file);
+                try { img.src = url; await img.decode(); c = desenhar(img, img.naturalWidth, img.naturalHeight); }
+                catch (e2) {
+                    if (/^image\/(jpeg|png|webp)$/i.test(file.type)) throw new Error(FOTO_CORTADA);
+                    return file;   // formato que este navegador não abre (HEIC)
+                } finally { URL.revokeObjectURL(url); }
+                if (!c.getContext('2d').getImageData(0, c.height - 1, 1, 1).data[3]) throw new Error(FOTO_CORTADA);
+            }
+            const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.82));
+            return blob ? new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file;
         }
         // Pedido ao Worker de arquivos, com o login de quem está usando
         async function _exPedir(rota, corpo, tipo = 'application/json') {
@@ -100,14 +113,43 @@
             return res;
         }
         window.pedirArquivos = (rota, dados) => _exPedir(rota, JSON.stringify(dados));
-        // Copia o arquivo para a memória. No Android, o que foi escolhido na galeria pode deixar
-        // de abrir pouco depois, e o envio falhava como se fosse falta de internet.
+        // Copia o arquivo para a memória. No Android, o tamanho informado vem do índice da galeria e pode
+        // ser maior que o da foto: aí o Chrome recusa a leitura inteira, mas lê os pedaços que existem.
+        // Só para imagem, porque a compressão confere depois se ela chegou até o fim.
         async function _exLer(file) {
-            try { return new File([await file.arrayBuffer()], file.name, { type: file.type }); }
-            catch (e) { throw new Error(ehImagem(file) ? FOTO_NAO_LIDA : 'o celular não liberou o arquivo. Baixe-o para o aparelho e escolha de novo.'); }
+            let partes = [], erro;
+            try { partes = [await file.arrayBuffer()]; }
+            catch (e) {
+                erro = e;
+                let pos = 0, passo = ehImagem(file) ? 1024 * 1024 : 0, achouFim = false;
+                while (pos < file.size && passo >= 1) {
+                    const ate = Math.min(file.size, pos + passo);
+                    try { partes.push(await file.slice(pos, ate).arrayBuffer()); pos = ate; }
+                    catch (e2) { achouFim = true; }
+                    if (achouFim) passo = Math.floor(passo / 2);   // fecha no último byte
+                }
+            }
+            const lido = new File(partes, file.name, { type: file.type });
+            if (lido.size) return lido;
+            throw Object.assign(new Error(ehImagem(file) ? FOTO_NAO_LIDA : 'o celular não liberou o arquivo. Baixe-o para o aparelho e escolha de novo.'), { causa: erro ? erro.name : 'vazio' });
         }
+        // Lê e reduz. A falha vai para a auditoria com o que o aparelho informou, para achar a causa de longe.
+        const _exProntos = new WeakSet();
+        window.prepararArquivo = async function (file) {
+            if (_exProntos.has(file)) return file;
+            let lido;
+            try {
+                lido = await _exLer(file);
+                const pronto = await _exComprimir(lido);
+                _exProntos.add(pronto);
+                return pronto;
+            } catch (e) {
+                registrarLog('Falha', 'Fotos', `${file.name} (${file.type || 'sem tipo'}): o aparelho informou ${file.size} bytes e entregou ${lido ? lido.size : 0}. ${e.causa || 'Imagem incompleta'}.`);
+                throw e;
+            }
+        };
         window.enviarArquivo = async function (pasta, file) {
-            const f = await _exComprimir(await _exLer(file));
+            const f = await prepararArquivo(file);
             if (f.size > 10 * 1024 * 1024) throw new Error(`"${file.name}" passa de 10 MB.`);
             if (ARQUIVOS_URL) return (await _exPedir('/enviar?area=' + encodeURIComponent(pasta), f, f.type || 'application/octet-stream')).path;
             const ext = ((f.name.match(/\.(\w+)$/) || [])[1] || (f.type === 'application/pdf' ? 'pdf' : 'jpg')).toLowerCase();
@@ -256,7 +298,7 @@
                 const falhas = [];
                 for (const nova of novas.slice(0, vagas)) {   // uma por vez, para não encher a memória do celular
                     if (!ehImagem(nova)) { falhas.push(`"${nova.name}" não é uma imagem.`); continue; }
-                    try { const file = await _exComprimir(await _exLer(nova)); fotos.push({ file, url: URL.createObjectURL(file) }); }
+                    try { const file = await prepararArquivo(nova); fotos.push({ file, url: URL.createObjectURL(file) }); }
                     catch (err) { falhas.push(`"${nova.name}": ${err.message}`); }
                 }
                 if (falhas.length) showToast(falhas.join(' '), 'warning', 8000);

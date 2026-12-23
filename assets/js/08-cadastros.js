@@ -421,13 +421,16 @@
         }
 
         // Upload de foto
-        document.getElementById('vis-foto-input').addEventListener('change', function(e) {
+        document.getElementById('vis-foto-input').addEventListener('change', async function(e) {
             const file = e.target.files[0]; if (!file) return;
             if (!ehImagem(file)) { e.target.value = ''; showToast('Escolha uma imagem para a foto.', 'warning'); return; }
+            let foto;
+            try { foto = await prepararArquivo(file); }
+            catch (err) { e.target.value = ''; showToast(`"${file.name}": ${err.message}`, 'warning', 8000); return; }
+            if (e.target.files[0] !== file) return;   // trocou de foto enquanto esta carregava
             const reader = new FileReader();
-            reader.onerror = () => { e.target.value = ''; showToast('O celular não liberou esta foto. Escolha-a pelo app Arquivos ou envie um print dela.', 'warning', 8000); };
             reader.onload = function(ev) { document.getElementById('vis-foto-base64').value = ev.target.result; document.getElementById('vis-preview').src = ev.target.result; };
-            reader.readAsDataURL(file);
+            reader.readAsDataURL(foto);
         });
 
         // Inicializa data das ocorrências
