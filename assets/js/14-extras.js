@@ -81,15 +81,26 @@
             const token = data && data.session && data.session.access_token;
             if (!token) throw new Error('Sua sessão venceu. Entre de novo.');
             let r;
-            try { r = await fetch(ARQUIVOS_URL + rota, { method: 'POST', headers: { authorization: 'Bearer ' + token, 'content-type': tipo }, body: corpo }); }
-            catch (e) { throw new Error('sem conexão com o armazenamento.'); }
+            for (let vez = 1; !r; vez++) {   // rede de celular oscila: tenta até 3 vezes
+                try { r = await fetch(ARQUIVOS_URL + rota, { method: 'POST', headers: { authorization: 'Bearer ' + token, 'content-type': tipo }, body: corpo }); }
+                catch (e) {
+                    if (vez === 3) throw new Error('sem conexão com o armazenamento. Confira a internet e tente de novo.');
+                    await new Promise(ok => setTimeout(ok, vez * 1000));
+                }
+            }
             const res = await r.json().catch(() => ({}));
             if (!r.ok) throw new Error(res.erro || 'o armazenamento não respondeu.');
             return res;
         }
         window.pedirArquivos = (rota, dados) => _exPedir(rota, JSON.stringify(dados));
+        // Copia o arquivo para a memória. No Android, o que foi escolhido na galeria pode deixar
+        // de abrir pouco depois, e o envio falhava como se fosse falta de internet.
+        async function _exLer(file) {
+            try { return new File([await file.arrayBuffer()], file.name, { type: file.type }); }
+            catch (e) { throw new Error('o aparelho não liberou o arquivo. Escolha de novo; se ele estiver só na nuvem, baixe antes.'); }
+        }
         window.enviarArquivo = async function (pasta, file) {
-            const f = await _exComprimir(file);
+            const f = await _exComprimir(await _exLer(file));
             if (f.size > 10 * 1024 * 1024) throw new Error(`"${file.name}" passa de 10 MB.`);
             if (ARQUIVOS_URL) return (await _exPedir('/enviar?area=' + encodeURIComponent(pasta), f, f.type || 'application/octet-stream')).path;
             const ext = ((f.name.match(/\.(\w+)$/) || [])[1] || (f.type === 'application/pdf' ? 'pdf' : 'jpg')).toLowerCase();
@@ -163,7 +174,10 @@
             if (f) {
                 const paths = [], botao = box.closest('form').querySelector('[type="submit"]');
                 if (botao) botao.disabled = true;   // evita gravar duas vezes enquanto as fotos sobem
+                const rotulo = botao && botao.innerText;
+                if (botao && (f._fotos || []).some(x => !x.path)) botao.innerText = 'Enviando fotos...';
                 try {
+                    await f._lendo;   // salvou logo depois de escolher
                     for (const x of f._fotos || []) {
                         if (!x.path) {
                             // Guarda o caminho: se a gravação falhar, tentar de novo não reenvia a foto
@@ -172,7 +186,7 @@
                         }
                         paths.push(x.path);
                     }
-                } finally { if (botao) botao.disabled = false; }
+                } finally { if (botao) { botao.disabled = false; botao.innerText = rotulo; } }
                 out.foto_path = paths[0] || null;
                 out.mais_fotos = paths.slice(1);
             }
@@ -226,11 +240,20 @@
         }
         // As fotos escolhidas se somam às que já estão: no celular elas vêm uma por vez, da câmera
         document.addEventListener('change', (e) => {
-            const input = e.target.closest('[data-fotos]'); if (!input) return;
-            const novas = [...input.files], vagas = MAX_FOTOS - input._fotos.length;
-            input._fotos.push(...novas.slice(0, vagas).map(file => ({ file, url: URL.createObjectURL(file) })));
-            input.value = ''; _exListaFotos(input);
+            const input = e.target.closest('[data-fotos]'); if (!input || !input.files.length) return;
+            const novas = [...input.files], fotos = input._fotos, vagas = MAX_FOTOS - fotos.length;
             if (novas.length > vagas) showToast(`Cada demanda aceita até ${MAX_FOTOS} fotos. ${novas.length - vagas === 1 ? 'Uma ficou' : novas.length - vagas + ' ficaram'} de fora.`, 'warning');
+            const conta = input.closest('.ex-fotos').querySelector('.ex-fotos-conta');
+            conta.textContent = 'Carregando...'; input.disabled = true;
+            input._lendo = (async () => {
+                const falhas = [];
+                for (const nova of novas.slice(0, vagas)) {   // uma por vez, para não encher a memória do celular
+                    try { const file = await _exComprimir(await _exLer(nova)); fotos.push({ file, url: URL.createObjectURL(file) }); }
+                    catch (err) { falhas.push(`"${nova.name}": ${err.message}`); }
+                }
+                if (falhas.length) showToast(falhas.join(' '), 'warning', 8000);
+                if (input._fotos === fotos) { input.value = ''; _exListaFotos(input); }   // o formulário ainda é o mesmo
+            })();
         });
         function _exListaAnexos(input) {
             const ul = input.parentElement.querySelector('.ex-anexos'); if (!ul) return;
