@@ -61,6 +61,13 @@
             }
         })();
 
+        // Android: com accept só de imagem, o Chrome abre o seletor de fotos do sistema, que informa
+        // tamanho errado de algumas fotos, e a leitura delas falha. Aceitar também PDF faz abrir o
+        // seletor comum; quem não for imagem é recusado depois da escolha.
+        if (/Android/i.test(navigator.userAgent)) document.querySelectorAll('input[type="file"][accept="image/*"]').forEach(i => { i.accept = 'image/*,application/pdf'; });
+        window.ehImagem = (file) => file.type ? file.type.startsWith('image/') : /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name);
+        const FOTO_NAO_LIDA = 'o celular não liberou esta foto. Escolha-a pelo app Arquivos ou envie um print dela.';
+
         function _exBox(chave) { return document.querySelector(`.ex-grade[data-chave="${chave}"]`); }
 
         // ── Arquivos ──
@@ -97,7 +104,7 @@
         // de abrir pouco depois, e o envio falhava como se fosse falta de internet.
         async function _exLer(file) {
             try { return new File([await file.arrayBuffer()], file.name, { type: file.type }); }
-            catch (e) { throw new Error('o aparelho não liberou o arquivo. Escolha de novo; se ele estiver só na nuvem, baixe antes.'); }
+            catch (e) { throw new Error(ehImagem(file) ? FOTO_NAO_LIDA : 'o celular não liberou o arquivo. Baixe-o para o aparelho e escolha de novo.'); }
         }
         window.enviarArquivo = async function (pasta, file) {
             const f = await _exComprimir(await _exLer(file));
@@ -248,6 +255,7 @@
             input._lendo = (async () => {
                 const falhas = [];
                 for (const nova of novas.slice(0, vagas)) {   // uma por vez, para não encher a memória do celular
+                    if (!ehImagem(nova)) { falhas.push(`"${nova.name}" não é uma imagem.`); continue; }
                     try { const file = await _exComprimir(await _exLer(nova)); fotos.push({ file, url: URL.createObjectURL(file) }); }
                     catch (err) { falhas.push(`"${nova.name}": ${err.message}`); }
                 }
